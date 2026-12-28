@@ -1,8 +1,25 @@
 # MIKA for the TIDRADIO TD-H8 (Gen 2): how to work here
 
-- Nothing is built yet. Begin with the page of a finished radio, for example MIKA-RT-890, and use its layout
-- Copy `tools/check_page.py` and `tools/page.json` from there with the first version, and add a `CHANGELOG.md`
-- Find out which processor, radio chip and FM chip this radio has before promising anything on the page
+- **State:** source only, on the branch `first-build`. Nothing was compiled, tested in an emulator or tried on a radio yet, so the page still says not ready
+- **First version is receive only** (`make -C fw h8rx VER=0.1`). `radio.c` stops a transmit build: its band table is still European
+- Needs SDCC 4.5.0. The tests in `fw/test_h8fw.py` still expect the European bands and start frequencies: change them with the bands
+- Begin with the page of a finished radio, for example MIKA-RT-890. Copy `tools/check_page.py` and `tools/page.json` from there, add a `CHANGELOG.md`
+
+What this radio has (board TID-H8RDAPCB1GZ1, factory firmware 230923):
+
+- Seen on the board: BK1080 for FM broadcast (no RDS known), Bluetooth module BT422
+- Not seen, from the port this is based on: 8051 processor TA3782F, 62 KB for firmware, AT1846S radio chip, 160 x 128 screen, 8 KB memory, 199 channels
+- The AT1846S has no AM: nothing under 137 MHz
+- **Never install the factory's 25xxxx versions or a "4829"/Gen 3 build:** they are for another board
+- **Update mode here is the flashlight key held while switching on, not PTT.** The loader is the maker's, and PTT shares its line with the
+  computer. The page has to say so
+- **The factory power table is in the memory at 0x1F50-0x1F7F and 0x1FF0, different on each radio.** A full backup of each radio comes before its
+  first MIKA. Never write one radio's table to another
+- Powers measured by the port's author on one radio, 2 m / 70 cm: high 6.3 / 8-9 W, medium 3.2 / 3.6 W, low 1.8 / 0.1 W. Low must become 1 W, ULP must go
+
+Still to do before it transmits: US bands, GMRS and MURS, the three powers, 40 FM stations, zones, the shared keys, themes and settings.
+
+Based on limehawk's td-h3-fw and EA5JQP's TD-H8 port of it (MIT, parts Apache 2.0): keep `LICENSE`, `LICENSE-APACHE`, `NOTICE` and `docs/FONTS.md`.
 
 <!-- shared: the text below is the same in every MIKA and KITSUNE repository. Change it in all of them. -->
 ## The front page is part of every update
