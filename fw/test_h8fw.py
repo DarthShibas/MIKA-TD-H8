@@ -171,13 +171,18 @@ def test_keys_tune():
 
 def test_us_bands():                        # MIKA: each US band is known by its name
     name = symbol(FW, '_ch') + 17
-    for typed, want in (('146520', b'2M'), ('162550', b'WX'), ('446000', b'70CM'), ('462600', b'GMRS'), ('467600', b'GMRS'),
+    for typed, want in (('146520', b'2M'), ('162550', b'WX'), ('440000', b'70CM'), ('462600', b'GMRS'), ('467600', b'GMRS'),
                         ('475000', b'70CM'), ('156800', b'MARINE'), ('155000', b'VFO')):
         c = boot()
         for k in typed: press(c, k)
-        assert tuned(c, None) == int(typed) * 100, (typed, tuned(c, None))
-        got = bytes(c.xram[name:name + 8]).split(b'\0')[0]
-        assert got == want, (typed, got)
+        f = int(typed) * 100
+        assert tuned(c) == f, (typed, tuned(c))
+        got = set()                         # ch is slot B's while dual watch looks there: only what it says on this frequency
+        for _ in range(200):
+            c.run(20_000)
+            if struct.unpack('<I', bytes(c.xram[name - 17:name - 13]))[0] == f == c.rf.freq():
+                got.add(bytes(c.xram[name:name + 8]).split(b'\0')[0])
+        assert got == {want}, (typed, got)
 
 
 def test_channels():
