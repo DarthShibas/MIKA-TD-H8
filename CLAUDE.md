@@ -1,8 +1,10 @@
 # MIKA for the TIDRADIO TD-H8 (Gen 2): how to work here
 
-- **State:** source only, on the branch `first-build`. Nothing was compiled, tested in an emulator or tried on a radio yet, so the page still says not ready
+- **State (December 28, 2026):** receive-only 0.1 on the branch `first-build` compiles (58,802 of 63,488 bytes) and passes its 29 receive tests in
+  the emulator; the 24 transmit tests skip themselves. Nobody has looked at its screens yet and it was never on a radio, so the page still says not ready
+- `.github/workflows/build.yml` builds and tests every push on GitHub. Build with normal Python: PyPy leaves `asmcheck.py`'s file unwritten
 - **First version is receive only** (`make -C fw h8rx VER=0.1`). `radio.c` stops a transmit build: its band table is still European
-- Needs SDCC 4.5.0. The tests in `fw/test_h8fw.py` still expect the European bands and start frequencies: change them with the bands
+- Needs SDCC 4.5.0. The transmit tests in `fw/test_h8fw.py` still expect the European bands: change them with the transmit table
 - Begin with the page of a finished radio, for example MIKA-RT-890. Copy `tools/check_page.py` and `tools/page.json` from there, add a `CHANGELOG.md`
 
 What this radio has (board TID-H8RDAPCB1GZ1, factory firmware 230923):
