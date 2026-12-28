@@ -19,9 +19,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # PyPy only runs the emulator, faster. The build needs the runner's own python3: asmcheck.py leaves its files
+      # to be closed by themselves, which PyPy does too late for the compiler
       - uses: actions/setup-python@v6
+        id: pypy
         with:
           python-version: 'pypy3.11'
+          update-environment: false
       - name: SDCC 4.5.0
         run: |
           curl -fsSL --retry 3 -o /tmp/sdcc.tar.bz2 \
@@ -33,7 +37,7 @@ jobs:
       - name: Test in the emulator
         run: |
           mkdir -p shots
-          SHOTS=$PWD/shots make -C fw test-h8fw VER=0.1 PY=python
+          SHOTS=$PWD/shots make -C fw test-h8fw VER=0.1 PY=${{ steps.pypy.outputs.python-path }}
       - name: Keep the result
         if: always()
         uses: actions/upload-artifact@v5
