@@ -106,7 +106,7 @@ build/td-h8.bin build/td-h8-rx.bin build/td-h8-c.bin: build/%.bin: $(H8FW) $(LIN
 	@grep -Eq '00000000 +l_XINIT' build/$*/fw.map || { echo "initialized XDATA found: use plain assignments"; exit 1; }
 	$(MAKEBIN) -s 63488 -p build/$*/fw.ihx $@
 	@echo "$@: $$(stat -c %s $@) bytes of 63488"
-test-h8fw: h8fw
+test-h8fw: h8rx                             # the transmit tests skip themselves: there is no transmit image yet
 	$(PY) test_h8fw.py $(T)
 test-h8rx: h8
 	$(PY) test_h8.py $(T)

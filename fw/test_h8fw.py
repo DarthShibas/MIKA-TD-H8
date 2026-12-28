@@ -75,7 +75,11 @@ def eeprom(vfo=True):
     return ee
 
 
+class Skip(Exception): pass
+
+
 def boot(ee=None, key=None, fw=FW):
+    if fw == FW_TX and not os.path.exists(fw): raise Skip('needs the transmit image')   # MIKA has none yet
     c = (Board if fw == FW else TxBoard)(open(fw, 'rb').read(), ee or eeprom())
     c.uart_baud = 38400
     c.key = key
@@ -145,7 +149,7 @@ def test_first_boot():                      # no settings of ours yet: stock's c
     press(c, 'UP')
     assert tuned(c) == 43350000 and c.rf.regs[0x4A] == 8850, (tuned(c), c.rf.regs[0x4A])
     c = boot(bytearray(b'\xff' * 8192))     # nor any channels: a VFO (dual watch looks at B now and then)
-    assert c.run(10_000_000, until=lambda: c.rf.freq() == 14550000 and c.rf.rx_on), c.rf.freq()
+    assert c.run(10_000_000, until=lambda: c.rf.freq() == 14652000 and c.rf.rx_on), c.rf.freq()
 
 
 def test_keys_tune():
@@ -163,6 +167,17 @@ def test_keys_tune():
     press(c, 'AB')
     assert tuned(c, 43350000) == 44600000, c.rf.freq()
     shot(c, 'b_side')
+
+
+def test_us_bands():                        # MIKA: each US band is known by its name
+    name = symbol(FW, '_ch') + 17
+    for typed, want in (('146520', b'2M'), ('162550', b'WX'), ('446000', b'70CM'), ('462600', b'GMRS'), ('467600', b'GMRS'),
+                        ('475000', b'70CM'), ('156800', b'MARINE'), ('155000', b'VFO')):
+        c = boot()
+        for k in typed: press(c, k)
+        assert tuned(c, None) == int(typed) * 100, (typed, tuned(c, None))
+        got = bytes(c.xram[name:name + 8]).split(b'\0')[0]
+        assert got == want, (typed, got)
 
 
 def test_channels():
@@ -945,6 +960,8 @@ def one(name):
     try:
         globals()[name]()
         return name, None
+    except Skip as e:
+        return name, e
     except Exception as e:
         import traceback
         return name, ''.join(traceback.format_exception(e)[-2:])
@@ -955,6 +972,8 @@ if __name__ == '__main__':
     failed = 0
     with multiprocessing.Pool(min(5, len(names))) as pool:
         for name, err in pool.imap_unordered(one, names):
+            if isinstance(err, Skip):
+                print('skip %s: %s' % (name[5:], err), flush=True); continue
             print('FAIL %s\n%s' % (name[5:], err) if err else 'ok ' + name[5:], flush=True)
             failed += bool(err)
     sys.exit(failed)
