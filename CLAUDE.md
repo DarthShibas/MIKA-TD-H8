@@ -1,8 +1,11 @@
 # MIKA for the TIDRADIO TD-H8 (Gen 2): how to work here
 
-- **State (December 29, 2026):** receive-only 0.2 (`test/`, 58,750 of 63,488 bytes) passes its 34 receive tests; its screens from the emulator are in `test/screens`. KITSUNE CPS
-  offers it as a test version (`release_firmware.py --test --cps 2.98 tdh8`) and puts the maker's firmware back. 0.1 was confirmed on a real radio: installing, screen, 162.550 heard, and
-  going back to 230923. 0.2 is on the same radio. The page still says not ready
+- **State (December 29, 2026):** receive-only 0.3 (`test/`, 61,311 of 63,488 bytes) passes its 38 receive tests; its screens from the emulator are in `test/screens`. KITSUNE CPS
+  offers it as a test version (`release_firmware.py --test --cps 2.98 tdh8`) and puts the maker's firmware back (confirmed on a real radio). 0.3 wasn't on a real one yet. The page still says not ready
+- New in 0.3, to be looked at on the radio: the whole-band spectrum (`fw/spectrum.c`), 40 FM stations with names (`fw/fm.c`), the twelve themes (`tools/mkthemes.py`), EXIT and VFO/MR as two
+  keys: EXIT is A/B on the main screen. The spectrum waits 10 ms a step, the port author's guess, so 70 cm takes about half a minute
+- **FM memory:** stations 1-25 are the factory's own (0x0CD0, bits at 0x1B70). 26-40 are at 0x1A40, the 40 names of 8 letters at 0x1CD0-0x1E0F, CALL ID at 0x1E10: all 0 on a real radio before
+- **Space is the problem:** 2,177 bytes left, and the transmitter isn't in yet. Candidates to go then: REMOTE's screen copy, the start picture, FM's search for all stations
 - 0.2 confirmed on the real radio (December 29, 2026): a full battery shows 97 %, the top line is fully visible, 0 held opens FM broadcast, side key 1 held opens the spectrum.
   A station is heard in FM. Side key 1 is the upper round key under PTT. Side key 2: weather, held the monitor. Not reported yet: the other held digits
 - **No second PTT on this radio** (the owner, December 29, 2026): side key 1 short stays power, and only says RECEIVE ONLY until it transmits
@@ -34,7 +37,7 @@ What this radio has (board TID-H8RDAPCB1GZ1, factory firmware 230923):
   high value (FF), so the restore must accept that. The third row isn't blank as on the port author's radio, but nearly the same as the second
 - Powers measured by the port's author on one radio, 2 m / 70 cm: high 6.3 / 8-9 W, medium 3.2 / 3.6 W, low 1.8 / 0.1 W. Low must become 1 W, ULP must go
 
-Still to do before it transmits: US bands, GMRS and MURS, the three powers, 40 FM stations, zones, the shared keys, themes and settings.
+Still to do before it transmits: US bands, GMRS and MURS, the three powers, zones, the standard settings, and KITSUNE CPS for MIKA's own settings, stations and names.
 
 Based on limehawk's td-h3-fw and EA5JQP's TD-H8 port of it (MIT, parts Apache 2.0): keep `LICENSE`, `LICENSE-APACHE`, `NOTICE` and `docs/FONTS.md`.
 
