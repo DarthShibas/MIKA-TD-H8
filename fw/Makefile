@@ -83,7 +83,7 @@ build/td-h8-rxtest.bin: $(H8SRC) rf.h fw.h hw.h boards/td-h8.h Makefile
 	@echo "$@: $$(stat -c %s $@) bytes"
 #   make h8fw      -> the whole firmware for the TD-H8: build/td-h8.bin, and build/td-h8-rx.bin, receive only
 #   make test-h8fw -> build them and run fw/test_h8fw.py
-H8FW = main.c sys.c lcd.c keys.c radio.c scan.c clone.c remote.c eeprom.c glyphs.c tones.c help.c fm.c bk_at1846s.c \
+H8FW = main.c sys.c lcd.c keys.c radio.c spectrum.c clone.c remote.c eeprom.c glyphs.c tones.c help.c fm.c bk_at1846s.c \
        rf_at1846s.c boards/td-h8-io.c
 H8CDEFS := $(shell python3 ../tools/asmcheck.py defs 0 "")   # the receive test is all C
 H8FLAGS = $(filter-out $(CDEFS),$(CFLAGS)) $(H8CDEFS) $(H8RX) -I. -DBOARD_TD_H8
@@ -98,7 +98,7 @@ h8cref:
 build/td-h8-rx.bin build/td-h8-rxtest.bin: H8RX = -DNO_TX
 h8rx: build/td-h8-rx.bin                    # MIKA so far: receive only
 h8fw: build/td-h8.bin build/td-h8-rx.bin
-build/td-h8.bin build/td-h8-rx.bin build/td-h8-c.bin: build/%.bin: $(H8FW) $(LINK:%=asm/%.asm) $(if $(LINK),build/h8/asm.inc) build/h8-$(OUT).asm fw.h rf.h hw.h chime.h boards/td-h8.h build/version Makefile
+build/td-h8.bin build/td-h8-rx.bin build/td-h8-c.bin: build/%.bin: $(H8FW) $(LINK:%=asm/%.asm) $(if $(LINK),build/h8/asm.inc) build/h8-$(OUT).asm fw.h rf.h hw.h chime.h themes.h boards/td-h8.h build/version Makefile
 	@mkdir -p build/$*
 	@printf '%s\n' $(H8FW) | xargs -P 4 -I @ $(SDCC) $(H8FWFLAGS) -c @ -o build/$*/
 	@for f in $(LINK); do $(AS) -plosgffw -Ibuild/h8 build/$*/$$f.rel asm/$$f.asm || exit 1; done

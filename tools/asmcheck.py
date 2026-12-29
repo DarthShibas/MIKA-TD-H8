@@ -23,7 +23,7 @@ import sys
 
 FW = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'fw')
 ASMDIR = os.path.join(FW, 'asm')
-SRC = ('main.c', 'sys.c', 'lcd.c', 'eeprom.c', 'bk4819.c', 'keys.c', 'radio.c', 'clone.c', 'fm.c', 'scan.c',
+SRC = ('main.c', 'sys.c', 'lcd.c', 'eeprom.c', 'bk4819.c', 'keys.c', 'radio.c', 'clone.c', 'fm.c', 'spectrum.c',
        'remote.c', 'glyphs.c', 'tones.c', 'help.c')
 
 # What the asm may name, as C expressions evaluated by SDCC against main.c (so fw.h, hw.h and main.c's

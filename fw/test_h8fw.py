@@ -307,11 +307,7 @@ def test_no_air_band():                     # nothing under 137 MHz is tuned: ty
     press(c, 'DOWN')
     assert tuned(c) > 13700000, tuned(c)
     assert typed('137000') == 13700000
-    longpress(c, 'SIDE1')                   # the scope: its window starts at 137
-    c.run(25_000_000)
-    press(c, '2'); c.run(15_000_000)
-    press(c, 'EXIT'); c.run(3_000_000)
-    assert c.run(10_000_000, until=lambda: c.rf.freq() == 13700000), c.rf.freq()     # dual watch looks at B too
+    c.rf.dbm = lambda f: -128
     press(c, 'VFO'); assert tuned(c) == 14550000, tuned(c)   # channel 1
     press(c, 'UP'); assert tuned(c) == 44610000, tuned(c)    # over 2, to 12
     press(c, '2'); press(c, 'MENU')
@@ -476,8 +472,10 @@ def test_shared_keys():                     # MIKA: the layout every radio of th
     assert not c.levels()['AMP']
     longpress(c, 'SIDE2'); shot(c, 'monitor'); assert c.levels()['AMP'], 'side key 2 held: no monitor'
     longpress(c, 'SIDE2'); assert not c.levels()['AMP'], 'the monitor stayed on'
-    longpress(c, '9'); shot(c, 'last_heard'); press(c, 'EXIT'); press(c, 'EXIT')
+    longpress(c, '9'); shot(c, 'last_heard'); press(c, 'EXIT')
     assert tuned(c) == 14550000
+    press(c, 'EXIT'); press(c, 'UP')        # on the main screen EXIT is A/B
+    assert c.run(20_000_000, until=lambda: 44600000 < c.rf.freq() < 44610000), c.rf.freq()
 
 
 def test_scan_key():                        # hold 1, as *
@@ -494,7 +492,7 @@ def test_weather():                         # side key 2: the strongest of the s
         assert tuned(c) == 16255000 and c.levels()['AMP'], tuned(c)
         shot(c, 'weather')
         press(c, 'UP'); assert tuned(c) == 16240000, tuned(c)
-        press(c, 'VFO' if go is press else 'SIDE2'); assert tuned(c) == 14550000, tuned(c)
+        press(c, 'EXIT' if go is press else 'SIDE2'); assert tuned(c) == 14550000, tuned(c)
 
 
 def test_battery():                         # 2629: what a full pack gave on a real one, 2480 a nearly full one
@@ -513,15 +511,69 @@ def test_top_rows():                        # the case hides rows 0 and 1: nothi
     press(c, 'EXIT'); longpress(c, '0'); c.run(6_000_000); assert min(rows()) == 2, sorted(rows())[:4]
 
 
-def test_scope():
+def spectrum(c, first, last, points, limit=80_000_000):       # waits for one whole scan; the frequencies it looked at
+    seen = set()
+    def look():
+        if c.rf.rx_on: seen.add(c.rf.freq())
+        return c.xram[symbol(FW, '_sel')] == 255
+    assert c.run(limit, until=look), 'the scan never ended'
+    assert min(seen) >= first and max(seen) == last and len([f for f in seen if first <= f <= last]) >= points, (min(seen), max(seen), len(seen))
+
+
+def test_scope():                           # one whole band, past a signal; then UP and DOWN from peak to peak, played
     c = boot()
-    c.rf.dbm = lambda f: -70 if abs(f - 14552500) < 600 else -120
+    c.rf.dbm = lambda f: -70 if abs(f - 14552000) < 900 else -85 if abs(f - 14694000) < 900 else -118 - f % 3
     longpress(c, 'SIDE1')
-    c.run(40_000_000)
-    shot(c, 'scope')
-    press(c, 'EXIT')
-    c.run(3_000_000)
+    spectrum(c, 14400000, 14800000, 300)
+    assert not c.levels()['AMP'], 'played during the scan'
+    c.run(8_000_000); shot(c, 'scope')
+    for k, f in (('UP', 14552000), ('UP', 14694000), ('UP', 14552000), ('DOWN', 14694000)):
+        press(c, k)
+        assert c.run(20_000_000, until=lambda: c.levels()['AMP']) and c.rf.freq() == f, (k, c.rf.freq())
+        c.run(1_000_000)
+    shot(c, 'scope_listen')
+    c.rf.dbm = lambda f: -118               # gone silent: it waits there
+    assert c.run(20_000_000, until=lambda: not c.levels()['AMP']); c.run(3_000_000)
+    shot(c, 'scope_hold')
+    c.rf.dbm = lambda f: -80 if abs(f - 14694000) < 900 else -118
+    assert c.run(20_000_000, until=lambda: c.levels()['AMP']) and c.rf.freq() == 14694000
+    press(c, 'MENU'); c.run(3_000_000)
+    c.rf.dbm = lambda f: -128
+    assert tuned(c) == 14694000 and awake(c), tuned(c)
+    assert c.sp_max < 0xE0, 'stack to %02X' % c.sp_max
+
+
+def test_scope_bands():                     # 2 and 5: another band; 6 and 9: the line; UP held: a new scan; EXIT leaves it as it was
+    c = boot(); c.rf.dbm = lambda f: -90 if f == 16240000 else -118 - f % 3
+    longpress(c, 'SIDE1'); c.run(6_000_000)
+    press(c, '5'); spectrum(c, 14400000, 46772500, 25)
+    c.run(5_000_000); shot(c, 'scope_gmrs')
+    press(c, '5'); press(c, '5')
+    spectrum(c, 14400000, 46772500, 7)
+    c.run(5_000_000); shot(c, 'scope_weather')
+    press(c, '6'); shot(c, 'scope_level')
+    press(c, 'UP'); assert c.run(20_000_000, until=lambda: c.levels()['AMP']) and c.rf.freq() == 16240000
+    press(c, '7'); c.run(2_000_000); assert not c.levels()['AMP'], 'not silent'
+    press(c, 'UP', hold=2_000_000, after=100_000); spectrum(c, 16240000, 16255000, 7)
+    assert not c.levels()['AMP']
+    press(c, 'EXIT'); c.run(3_000_000)
     assert tuned(c) == 14550000 and awake(c), tuned(c)
+
+
+def test_scope_70cm():                      # the longest one: every step up to 480 MHz
+    c = boot(); c.rf.dbm = lambda f: -80 if abs(f - 44610000) < 1300 else -118
+    press(c, 'AB'); longpress(c, 'SIDE1')
+    spectrum(c, 42000000, 48000000, 2300, 400_000_000); t = c.icount / 800_000
+    assert t < 60, 'the scan took %d s' % t
+    press(c, 'UP'); assert c.run(20_000_000, until=lambda: c.levels()['AMP']) and c.rf.freq() == 44610000, c.rf.freq()
+    shot(c, 'scope_70cm')
+
+
+def test_themes():                          # all twelve, home and menu
+    for t in range(12):
+        ee = eeprom(); ee[0x1FCC] = ee[0x1FCC] & 0xF0 | t
+        c = boot(ee); shot(c, 'theme%02d' % t)
+        assert len(set(pixels(c).values())) >= 5, t
 
 
 def test_pc_link():
@@ -730,7 +782,7 @@ def test_tx_side_and_timeout():             # side key 1 answers on B; TX TIMEOU
     assert c.sp_max < 0xE0, 'stack to %02X' % c.sp_max
 
 
-STATIONS = {903: 30, 963: 48, 964: 41, 1000: 25, 1041: 38}      # 96.4: 96.3 heard beside itself
+STATIONS = {903: 30, 963: 48, 964: 41, 1001: 25, 1041: 38}      # 96.4: 96.3 heard beside itself
 BK_INIT = [0x0008, 0x1080, 0x0201, 0, 0x40C0, 0x0A5F, 0x002E, 0x02FF, 0x5B11, 0, 0x411E, 0, 0xCE00, 0, 0, 0x1000, 0x3197, 0x8000,
            0x13FF, 0x9852, 0, 0, 8, 0, 0x51E1, 0x28DC, 0x2645, 0x00E4, 0x1CD8, 0x3A50, 0xEAE0, 0x3000, 0x0200, 0]
 
@@ -744,36 +796,62 @@ def fm_boot():
     return c
 
 
-def test_fm_radio():                        # as stock switches the BK1080 on; seek, a typed station, a preset, and off
+def fm_at(c, f, msg): assert c.run(60_000_000, until=lambda: c.fm.playing == f and c.levels()['AMP']), (msg, f, c.fm.playing); c.run(1_500_000)
+def fm_get(c, i): s = c.ee.mem[(0xCD0 if i < 25 else 0x1A40 - 100) + 4 * i:][:4][::-1].hex(); return int(s) if s.isdigit() else 0
+def fm_name(c, i): return bytes(c.ee.mem[0x1CD0 + 8 * i:0x1CD8 + 8 * i]).split(b'\0')[0]
+
+
+def test_fm_radio():                        # as stock switches the BK1080 on; tuning, seek, a typed station, saving, the list, a name, removing
     c = fm_boot()
     assert c.fm.writes[:34] == list(enumerate(BK_INIT)), c.fm.writes[:34]
     assert c.fm.writes[34:36] == [(2, 0x0201), (3, 1019 - 760)] and c.fm.writes[37] == (3, 0x8000 | 1019 - 760), c.fm.writes[34:38]
     c.run(4_000_000); shot(c, 'fm')
-    for k, f in (('UP', 1041), ('UP', 903), ('UP', 963), ('DOWN', 903), ('DOWN', 1041), ('*', 1042), ('#', 1041)):
-        press(c, k)
-        assert c.run(40_000_000, until=lambda: c.fm.playing == f and c.levels()['AMP']), (k, f, c.fm.playing)
-        c.run(3_000_000); assert c.fm.playing == f and c.levels()['AMP'], (k, f, c.fm.playing)
-    press(c, 'MENU')
-    for k in '1000': press(c, k)
-    c.run(1_000_000); assert c.fm.playing == 1000, c.fm.playing
-    longpress(c, '3'); c.run(1_000_000)
-    assert c.ee.mem[0xCD8:0xCDC] == b'\0\x10\0\0' and c.ee.mem[0x1B70] & 4, c.ee.mem[0xCD0:0xCE0].hex()
-    press(c, 'UP'); c.run(12_000_000); press(c, '3'); c.run(2_000_000)
-    assert c.fm.playing == 1000, c.fm.playing
+    press(c, 'UP'); fm_at(c, 1020, 'up'); press(c, 'DOWN'); fm_at(c, 1019, 'down')
+    press(c, '*'); fm_at(c, 1041, '*')
+    press(c, 'UP', hold=600_000); fm_at(c, 903, 'up held')
+    press(c, 'MENU'); c.run(2_000_000); assert fm_get(c, 0) == 903 and c.ee.mem[0x1B70] & 1
+    for k in '963': press(c, k)
+    fm_at(c, 963, 'three digits')
+    for k in '1001': press(c, k)
+    fm_at(c, 1001, 'four digits')
+    press(c, 'MENU'); c.run(2_000_000); assert fm_get(c, 1) == 1001 and c.ee.mem[0x1B70] & 3 == 3
+    longpress(c, 'MENU')                    # its name: W, B
+    for k in ('9', '#', '2', '2', 'MENU'): press(c, k)
+    c.run(3_000_000); assert fm_name(c, 1) == b'WB', fm_name(c, 1)
+    shot(c, 'fm_name')
+    press(c, '#'); press(c, 'UP'); fm_at(c, 903, 'the list')
+    press(c, 'UP'); fm_at(c, 1001, 'the list'); shot(c, 'fm_list')
+    press(c, 'MENU'); c.run(1_000_000); assert fm_get(c, 1) == 1001, 'removed at once'
+    press(c, 'MENU'); c.run(2_000_000); assert fm_get(c, 1) == 0 and not fm_name(c, 1) and c.ee.mem[0x1B70] & 3 == 1
     assert not c.rf.rx_on or c.rf.regs[0x30] & 0x80, 'the radio is heard under the station'
     press(c, 'EXIT'); c.run(1_000_000)
     assert not c.fm.power and not c.levels()['AMP'] and awake(c)
+    assert tuned(c) == 14550000
 
 
-def test_fm_auto_presets():                 # hold 0, 0: each station once, in order
+def test_fm_forty():                        # station 40 has its place, and so has its name; the 41st has none
+    ee = eeprom()
+    for i in range(39):
+        at = (0xCD0 if i < 25 else 0x1A40 - 100) + 4 * i
+        ee[at:at + 4] = bcd(881 + 2 * i, 4)
+    c = boot(ee); before = bytes(c.ee.mem); c.fm.rssi = lambda f: 20
+    longpress(c, '0'); c.run(12_000_000)
+    for k in '1077': press(c, k)
+    fm_at(c, 1077, 'typed'); press(c, 'MENU'); c.run(2_000_000)
+    assert fm_get(c, 39) == 1077
+    longpress(c, 'MENU'); press(c, '5'); press(c, 'MENU'); c.run(3_000_000); assert fm_name(c, 39) == b'J', fm_name(c, 39)
+    for k in '1079': press(c, k)
+    fm_at(c, 1079, 'typed'); press(c, 'MENU'); shot(c, 'fm_full'); press(c, 'EXIT'); c.run(6_000_000)
+    diff = [a for a in range(0x1FC0) if c.ee.mem[a] != before[a]]
+    assert set(diff) <= set(range(0x1A78, 0x1A7C)) | set(range(0x1E08, 0x1E10)), [hex(a) for a in diff]
+
+
+def test_fm_all():                          # hold *, MENU: each station once, in order
     c = fm_boot()
-    longpress(c, '0'); press(c, '0')
-    def get(n):
-        s = c.ee.mem[0xCD0 + 4 * n:0xCD4 + 4 * n][::-1].hex()
-        return int(s) if s.isdigit() else 0      # FF: empty, or not all written yet
-    assert c.run(150_000_000, until=lambda: get(3) == 1041), [get(n) for n in range(6)]
+    longpress(c, '*'); press(c, 'MENU')
+    assert c.run(150_000_000, until=lambda: fm_get(c, 3) == 1041), [fm_get(c, n) for n in range(6)]
     c.run(20_000_000)
-    assert [get(n) for n in range(6)] == [903, 963, 1000, 1041, 0, 0], [get(n) for n in range(6)]
+    assert [fm_get(c, n) for n in range(6)] == [903, 963, 1001, 1041, 0, 0], [fm_get(c, n) for n in range(6)]
     assert c.fm.playing == 903 and c.levels()['AMP']
     shot(c, 'fm_auto')
     assert c.sp_max < 0xE0, 'stack to %02X' % c.sp_max

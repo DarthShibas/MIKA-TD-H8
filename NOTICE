@@ -12,6 +12,8 @@ What this firmware took, by source
 Dual Tachyon, uv-k5-firmware (https://github.com/DualTachyon/uv-k5-firmware), Copyright 2023
 Dual Tachyon:
   - the 55 Hz squelch-tail detector set-up and the REG_02 interrupt acknowledge (fw/bk4819.c).
+  - fw/spectrum.c follows the spectrum of MIKA for the Radtel RT-890, which is built on Dual Tachyon's firmware for
+    that radio (https://github.com/DarthShibas/MIKA-RT-890).
   - the VOX detector set-up: REG_46, REG_79, REG_7A's low bits, REG_31 bit 2 and its found and lost
     interrupts (fw/bk4819.c, bk_vox_on); the thresholds and the hang are ours.
 

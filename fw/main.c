@@ -8,7 +8,7 @@
 // Our settings live in a small block the stock map leaves unnamed (0x1FC0-0x1FEF).
 #define CFG_ADDR 0x1FC0
 #define CFG_MAGIC 0xAD                      // 0xAC: POWER without MID; 0xAB: TAIL TONE a bit of 0x1FC4 (cfg_load moves both up); older blocks load defaults
-#define NTHEMES 9                           // Classic, Night amber, Green, Night red, Pocket, Nixie, E-ink, Field, High-vis
+#include "themes.h"                         // NTHEMES, theme_s and themes: the twelve of the MIKA radios
 typedef struct { uint32_t vfo; uint8_t mem, chn; } slot_t;    // A and B: a VFO or a memory channel
 // The settings block, 48 bytes at 0x1FC0. Small settings share bytes (SDCC fills a byte from bit 0);
 // every other field keeps its place. free_* bytes are unused.
@@ -248,7 +248,6 @@ static uint8_t slot_ok(const __xdata slot_t *x) __reentrant { return x->vfo >= R
 enum { M_SQL, M_ATT, M_COMP, M_NAR, M_BW, M_MODE, M_STEP, M_RXT, M_POW, M_SHIFT, M_OFFS, M_TXT, M_TXB, M_TOT, M_TAIL, M_MIC, M_VOX, M_VOXD, M_DTMF, M_CALL,   // the menu's order
        M_GROUP, M_PAUSE, M_RESUME, M_DW, M_PRIO, M_GLINK, M_GRP, M_SCOPE, M_FF, M_FM, M_WXM, M_LH, M_NAME, M_TOVFO, M_DEL,
        M_LIGHT, M_DIM, M_BRIGHT, M_KEYL, M_THEME, M_DIGITS, M_BEEP, M_KLOCK, M_BELL, M_WX, M_APO, M_SAVE, M_PC, M_REM, M_BT, M_FCAL, M_MCAL, M_BCAL, M_VER, M_N };
-static const __code char *const __code theme_s[NTHEMES] = {"CLASSIC", "NIGHT AMBER", "GREEN", "NIGHT RED", "POCKET", "NIXIE", "E-INK", "FIELD", "HIGH-VIS"};
 enum { D_ARC, D_LCD, D_CLASSIC };          // DIGITS: 0, a new radio's, is ARCADE
 static const __code char *const __code digits_s[] = {"ARCADE", "LCD", "CLASSIC"};
 static const __code char *const __code pow_s[] = {"ULTRA LOW", "LOW", "MID", "HIGH"};   // PWR_*: lowest to highest
@@ -369,62 +368,27 @@ static void cfg_load(void)
     }
 }
 
-// Themes; the panel is BGR, RGB() packs for it. bg, fg, dim, accent, signal, highlight, bar, transmit
-// (P_RED), and the tints behind a slot being heard and one transmitting (draw_slot reads those two
-// from here): the background 29% of the way to signal and to transmit. Then the scope's scale, weak
-// to strong (H0 in fw.h): navy to red in CLASSIC; one hue getting brighter in the night themes and
-// GREEN; the colour themes' own highlight, accent and transmit colours, as they repaint everything else.
-// The first, the band's noise, is the background 30% of the way to the second: a calm field.
+// Themes: tools/mkthemes.py says what a row holds. The tints behind a slot being heard and one transmitting:
 #define T_RX 8
 #define T_TX 9
-static const __code uint16_t themes[NTHEMES][16] = {
-    {BLACK, WHITE, RGB(120, 120, 120), RGB(255, 176, 0), RGB(0, 220, 80), RGB(0, 200, 230), RGB(30, 30, 30), RED, RGB(6, 64, 28), RGB(74, 12, 0), RGB(11, 30, 70), RGB(37, 99, 235), RGB(34, 211, 238), RGB(253, 224, 71), RGB(249, 115, 22), RGB(239, 68, 68)},
-    {BLACK, RGB(255, 176, 0), RGB(138, 90, 0), RGB(255, 176, 0), RGB(255, 204, 64), RGB(255, 208, 112), RGB(42, 24, 0), RED, RGB(40, 26, 0), RGB(88, 44, 0), RGB(28, 19, 0), RGB(92, 63, 0), RGB(133, 91, 0), RGB(174, 120, 0), RGB(215, 148, 0), RGB(255, 176, 0)},
-    {BLACK, RGB(51, 255, 102), RGB(26, 138, 51), RGB(51, 255, 102), RGB(153, 255, 170), RGB(204, 255, 216), RGB(6, 32, 16), RED, RGB(6, 48, 16), RGB(16, 84, 28), RGB(5, 28, 11), RGB(18, 92, 36), RGB(26, 133, 53), RGB(34, 174, 69), RGB(43, 215, 86), RGB(51, 255, 102)},
-    {BLACK, RGB(255, 24, 0), RGB(128, 8, 0), RGB(255, 24, 0), RGB(255, 64, 32), RGB(255, 104, 80), RGB(40, 0, 0), RED, RGB(40, 0, 0), RGB(84, 0, 0), RGB(28, 2, 0), RGB(92, 8, 0), RGB(133, 12, 0), RGB(174, 16, 0), RGB(215, 20, 0), RGB(255, 24, 0)},   // keeps night vision
-    {RGB(155, 188, 15), RGB(15, 56, 15), RGB(48, 98, 48), RGB(15, 56, 15), RGB(15, 56, 15), RGB(48, 98, 48), RGB(139, 172, 15), RGB(15, 56, 15), RGB(114, 150, 15), RGB(114, 150, 15), RGB(123, 161, 25), RGB(48, 98, 48), RGB(48, 98, 48), RGB(16, 57, 15), RGB(18, 59, 15), RGB(15, 56, 15)},   // POCKET
-    {RGB(13, 6, 3), RGB(255, 154, 60), RGB(176, 96, 42), RGB(255, 208, 138), RGB(255, 241, 201), RGB(224, 122, 48), RGB(42, 20, 8), RGB(255, 59, 31), RGB(83, 74, 60), RGB(83, 21, 11), RGB(76, 41, 16), RGB(224, 122, 48), RGB(224, 122, 48), RGB(253, 206, 136), RGB(249, 203, 134), RGB(253, 58, 30)},   // NIXIE
-    {RGB(230, 227, 218), RGB(17, 17, 17), RGB(85, 85, 85), RGB(17, 17, 17), RGB(17, 17, 17), RGB(68, 68, 68), RGB(201, 197, 186), RGB(17, 17, 17), RGB(168, 166, 160), RGB(168, 166, 160), RGB(181, 179, 173), RGB(68, 68, 68), RGB(68, 68, 68), RGB(18, 18, 18), RGB(22, 21, 21), RGB(17, 17, 17)},   // E-INK
-    {RGB(43, 51, 32), RGB(227, 214, 168), RGB(169, 173, 124), RGB(217, 164, 65), RGB(199, 224, 106), RGB(184, 199, 154), RGB(61, 74, 44), RGB(232, 96, 60), RGB(88, 101, 53), RGB(98, 64, 40), RGB(85, 95, 69), RGB(184, 199, 154), RGB(184, 199, 154), RGB(215, 163, 64), RGB(212, 161, 64), RGB(231, 95, 59)},   // FIELD
-    {RGB(245, 216, 0), RGB(0, 0, 0), RGB(58, 51, 0), RGB(0, 0, 0), RGB(0, 92, 26), RGB(42, 42, 0), RGB(209, 184, 0), RGB(176, 0, 0), RGB(174, 180, 8), RGB(225, 153, 0), RGB(184, 164, 0), RGB(42, 42, 0), RGB(42, 42, 0), RGB(1, 1, 0), RGB(5, 5, 0), RGB(176, 0, 0)},   // HIGH-VIS
-};
-// Key lines (keys_text): MENU's blue and V/M's orange, as on the keypad, and the words saying what
-// each key does. Each at least 4.5:1 against its theme's background: blue and orange shaded darker on
-// the light themes and lighter on FIELD, the words bright where the theme's dim is too faint. The
-// night themes keep their one colour: the keys in its bright tint, the words in its dim.
-#define KB RGB(30, 140, 215)
-#define KO RGB(240, 105, 40)
-static const __code uint16_t keys_c[NTHEMES][3] = {
-    {KB, KO, RGB(120, 120, 120)},
-    {RGB(255, 176, 0), RGB(255, 176, 0), RGB(138, 90, 0)},
-    {RGB(51, 255, 102), RGB(51, 255, 102), RGB(26, 138, 51)},
-    {RGB(255, 24, 0), RGB(255, 24, 0), RGB(128, 8, 0)},
-    {RGB(15, 66, 100), RGB(110, 40, 8), RGB(15, 56, 15)},              // POCKET
-    {KB, KO, RGB(255, 154, 60)},                                       // NIXIE
-    {RGB(22, 100, 155), RGB(168, 60, 12), RGB(85, 85, 85)},            // E-INK
-    {RGB(70, 166, 232), RGB(246, 124, 64), RGB(169, 173, 124)},        // FIELD
-    {RGB(21, 94, 144), RGB(158, 58, 11), RGB(58, 51, 0)},              // HIGH-VIS
-};
 __xdata uint16_t pal[8];
 void draw_labels(const __code label_t *l, uint8_t n) __reentrant
 {
     for (; n; n--, l++) lcd_text(l->x, l->y, l->s, l->scale, l->col);
 }
 
-// A key line: each key in the colour of its cap (MENU blue and V/M orange, as on the keypad, the
-// black keys in the bright text colour), what it does in keys_c's word colour. A word is a key when it starts with M
-// (MENU), V (V/M), a digit, * # or an arrow. REMOTE gets the line once, plain, so tools read it whole.
+// A key line: each key in the bright text colour, what it does dim. A word is a key when it starts with M
+// (MENU), V (V/M, the VFO/MR key), E (EXIT), a digit, * # or an arrow. REMOTE gets the line once, plain, so tools read it whole.
 void keys_text(uint8_t x, uint8_t y, const __code char *s)
 {
     __xdata char *p = buf, *e;
     uint8_t m = mirror, k;
     uint16_t c;
-    const __code uint16_t *kc = keys_c[cfg.theme];
     cat(buf, s);                            // in RAM, so each word can be cut off and drawn on its own
     if (m) remote_text(x, y, buf, 1, c_dim, c_bg);
     mirror = 0;
     while ((k = *p)) {                      // a word and the spaces after it, coloured by its first letter
-        c = k == 'M' ? kc[0] : k == 'V' ? kc[1] : k <= '9' || k >= 0x7F ? c_fg : kc[2];
+        c = k == 'M' || k == 'V' || k == 'E' || k <= '9' || k >= 0x7F ? c_fg : c_dim;
         for (e = p; *e > ' '; e++) ;
         while (*e == ' ') e++;
         k = *e; *e = 0;
@@ -1046,7 +1010,7 @@ static void keys_line(void) __reentrant
 #define L_LOCK "hold # to unlock"
 #define L_CH "* scan  # lock  V/M vfo"
 #define L_VFO "* scan  # lock  V/M ch"
-#define L_WX "V/M leave  \x7f\x80 WX1-7"
+#define L_WX "EXIT leave  \x7f\x80 WX1-7"
 #define L_MON "monitor: hold side 2"
 #else
 #define L_LOCK "hold * to unlock"
@@ -1055,8 +1019,8 @@ static void keys_line(void) __reentrant
 #define L_WX "hold # leave \x7f\x80 WX1-7"
 #define L_MON "hold 1  monitor off"
 #endif
-    static const __code char *const __code keys_s[] = {L_LOCK, "* stop  V/M back  \x7f\x80",
-        L_WX, L_MON, L_CH, L_VFO, "* stay  hold V/M skip"};
+    static const __code char *const __code keys_s[] = {L_LOCK, "* stop  EXIT back  \x7f\x80",
+        L_WX, L_MON, L_CH, L_VFO, "* stay  hold EXIT skip"};
     uint8_t i = locked ? 0 : scanning ? (t_hit ? 6 : 1) : wxm ? 2 : mon ? 3 : sl_mem() ? 4 : 5;
     if (entry_n && i) lcd_text(ENDX(86), BOT_Y, "MENU ok", 1, P_KEYS);
     else lcd_text(0, BOT_Y, keys_s[i], 1, P_KEYS);
@@ -1107,13 +1071,13 @@ static void draw_main(void)
 // (the first time after power-on). 8 characters at CALL_ADDR, NUL after the last, as CH NAME saves a
 // name; blank (a new radio's FF too) is OFF. 0x1E00 is in a gap that stock never reads and CHIRP's
 // TD-H3 map leaves out.
-#define CALL_ADDR 0x1E00
+#define CALL_ADDR 0x1E10                    // MIKA: after the names of the FM stations (fm.c)
 
 // ---------- menu ----------
 static const __code char *const __code mnames[M_N] = {
     "SQUELCH", "ATTENUATOR", "COMPANDER", "NARROW kHz", "BANDWIDTH", "MODE", "STEP kHz", "RX TONE", "POWER", "SHIFT", "OFFSET MHz", "TX TONE", "TX BANDS", "TX TIMEOUT", "TAIL TONE", "MIC GAIN", "VOX", "VOX DELAY", "DTMF CODES", "CALL ID",
     "SCAN GROUP", "SCAN PAUSE", "SCAN RESUME", "DUAL WATCH", "PRIORITY", "GROUP LINK", "CH GROUPS",
-    "SCOPE", "FREQ FIND", "FM RADIO", "WEATHER", "LAST HEARD", "CH NAME", "CH TO VFO", "DELETE CH",
+    "SPECTRUM", "FREQ FIND", "FM RADIO", "WEATHER", "LAST HEARD", "CH NAME", "CH TO VFO", "DELETE CH",
     "LIGHT", "DIM", "BRIGHTNESS", "KEY LIGHT", "THEME", "DIGITS", "KEY BEEP", "KEY LOCK", "BELL", "WX ALERT", "AUTO OFF", "BATT SAVE",
     "PC LINK", "REMOTE", "BLUETOOTH", "FREQ CAL", "METER CAL", "BATT CAL", "VERSION",
 };
@@ -1232,7 +1196,7 @@ static void menu_row(uint8_t i, uint8_t y) __reentrant   // the name, the value 
 }
 
 static const __code label_t hint[] = {      // the same length moving and changing: each covers the other
-    {0, BOT_Y, 1, P_KEYS, "MENU pick V/M back \x7f\x80"}, {0, BOT_Y, 1, P_KEYS, "MENU done  \x7f\x80 change "}};
+    {0, BOT_Y, 1, P_KEYS, "MENU pick EXIT back \x7f\x80"}, {0, BOT_Y, 1, P_KEYS, "MENU done  \x7f\x80 change "}};
 
 static void menu_help(uint8_t i) __reentrant   // buf: what item i does, unpacked from help.c (three characters a word)
 {
@@ -1296,7 +1260,7 @@ static void pc_link(void)
     remote = mirror = 0;                    // the clone protocol owns the port
     radio_off();
     lcd_clear();
-    static const __code label_t l[] = {{MIDX(16), 40, 2, P_HI, "PC LINK"}, {MIDX(4), 70, 1, P_DIM, "waiting for computer"}, {MIDX(4), BOT_Y, 1, P_KEYS, "V/M to leave"}};
+    static const __code label_t l[] = {{MIDX(16), 40, 2, P_HI, "PC LINK"}, {MIDX(4), 70, 1, P_DIM, "waiting for computer"}, {MIDX(4), BOT_Y, 1, P_KEYS, "EXIT to leave"}};
     draw_labels(l, 3);
     lcd_icon(MIDX(4), 44, icon_link, P_HI);
     clone_session(cfg.bt);
@@ -1407,7 +1371,7 @@ static uint8_t list_key(uint8_t n) __reentrant          // 10 ms, then a key; UP
 
 static void list_frame(const __code label_t *l) __reentrant   // after list_redraw's clear: the title, what MENU does, V/M
 {
-    static const __code label_t back = {0, BOT_Y, 1, P_KEYS, "V/M back"};
+    static const __code label_t back = {0, BOT_Y, 1, P_KEYS, "EXIT back"};
     draw_labels(l, 2);
     draw_labels(&back, 1);
 }
@@ -1595,9 +1559,9 @@ static void delete_screen(void) __reentrant   // reentrant: its temporaries on t
 static const __code char *__code keyset[10] = {" 0", "-/.1", "ABC2", "DEF3", "GHI4", "JKL5", "MNO6", "PQRS7", "TUV8", "WXYZ9"};
 static const __code char abc[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-/.";
 
-static void name_screen(uint16_t at) __reentrant   // ch.name, saved to EEPROM at; titled as its menu item (CH NAME, CALL ID). The menu reloads ch after
+void name_screen(uint16_t at) __reentrant   // ch.name, saved to EEPROM at; titled as its menu item (CH NAME, CALL ID). The menu reloads ch after
 {
-    static const __code label_t l[] = {{0, BOT_Y - 24, 1, P_KEYS, "0-9 or \x7f\x80 letter"}, {0, BOT_Y - 12, 1, P_KEYS, "* < > #  MENU save"}, {0, BOT_Y, 1, P_KEYS, "V/M back"}};
+    static const __code label_t l[] = {{0, BOT_Y - 24, 1, P_KEYS, "0-9 or \x7f\x80 letter"}, {0, BOT_Y - 12, 1, P_KEYS, "* < > #  MENU save"}, {0, BOT_Y, 1, P_KEYS, "EXIT back"}};
     uint8_t i, k, last = 0, n = 0, age = 0;     // age: 10 ms rounds left to tap the same key again
     for (i = 0; ch.name[i]; i++) ;
     while (i < 8) ch.name[i++] = ' ';
@@ -1691,7 +1655,6 @@ static void menu_change(int8_t d) __reentrant
     case M_DEL: delete_screen(); break;
     case M_DTMF: codes_screen(); break;
     case M_CALL: name_read(CALL_ADDR, ch.name); name_screen(CALL_ADDR); break;
-    case M_FF: set_vfo(freq_find()); break;
     case M_FM: fm_screen(); break;
     case M_WXM: wx_mode(); break;
     case M_FCAL: case M_MCAL: case M_BCAL: {   // fcal, mcal, bcal: neighbours, +-100, +-40, +-50
@@ -1957,6 +1920,9 @@ static void on_key(uint8_t k) __reentrant
     if (peek == PEEK_WX || peek && (menu == 0xFF ? k != K_MENU || saving || entry_n || scanning
                                                  : medit || !(UPDOWN(k) || DIGIT(k) || k == K_EXIT))) { unpeek(); dirty = 1; }
 
+#ifdef BOARD_TD_H8
+    if (k == K_VM && (menu != 0xFF || saving || entry_n)) k = K_EXIT;    // in the menu and while typing the VFO/MR key goes back too
+#endif
     if (menu != 0xFF) {
         if (lng) return;
         if (DIGIT(k)) {                     // an item number: two digits, or one and a pause (main)
@@ -1994,14 +1960,14 @@ static void on_key(uint8_t k) __reentrant
         if (entry_n) return;
         if (k == K_1) k = K_STAR;           // scan
         else if (k == K_2) k = K_AB;
-        else if (k == K_3) k = K_EXIT;      // channels or VFO
+        else if (k == K_3) k = K_VM;        // channels or VFO
         else if (k == K_5) k = K_LOWER;     // weather
         else if (k == K_6) k = K_UPPER;     // power
         else { on_long(k); return; }
-    } else if (k == K_HASH) k = K_EXIT;     // #, short: channels or VFO, as V/M
-    if (wxm && (k <= K_9 || k >= K_EXIT && k < K_UPPER)) {
-        wx_mode();                          // a frequency, scan, A/B: weather mode ends first; V/M only ends it
-        if (k == K_EXIT) return;
+    } else if (k == K_HASH) k = K_VM;       // #, short: channels or VFO, as V/M
+    if (wxm && (k <= K_9 || k >= K_EXIT && k != K_UPPER && k != K_LOWER)) {
+        wx_mode();                          // a frequency, scan, A/B: weather mode ends first; EXIT and V/M only end it
+        if (k == K_EXIT || k == K_VM) return;
     }
 #else
     if (lng) { if (!entry_n) on_long(k); return; }
@@ -2039,6 +2005,10 @@ static void on_key(uint8_t k) __reentrant
         else step_freq(DIR(k));
         break;
     case K_MENU: scanning = 0; menu = mlast; open_menu(); break;   // the receiver keeps on in the menu (Icom, Yaesu)
+#ifdef BOARD_TD_H8
+    case K_EXIT:                            // stops a scan where it started; else A/B, as on every MIKA radio
+        if (scanning) { scanning = 0; scan_home(); break; }
+#endif
     case K_SLOT: scanning = 0; rev = 0; cfg.act ^= 1; retune(); break;           // A/B
 #ifdef BOARD_TD_H8
     case K_LOWER: scan_stop(); wx_mode(); break;                                // weather in or out
@@ -2055,7 +2025,11 @@ static void on_key(uint8_t k) __reentrant
         else if (sl_mem()) empty(cfg.group);
         if (note) { chime_no(); dirty = 1; break; }
         scanning = 1; sdir = 1; stamp(&t_scan); scan_begin(); dirty = 1; break;
+#ifdef BOARD_TD_H8
+    case K_VM:                                                                  // channels or VFO, or stop scan: back to its start
+#else
     case K_EXIT:                                                                // V/M, or stop scan: back to its start
+#endif
         if (scanning) { scanning = 0; scan_home(); break; }   // always back to the start
         rev = 0;
         SL.mem ^= 1;
@@ -2425,7 +2399,7 @@ static uint8_t code_len(uint8_t j) __reentrant { uint8_t n = 0; while (CODES[j++
 static void codes_screen(void)
 {
     static const __code label_t l[] = {{0, 0, 1, P_ACC, "DTMF CODES"}, {0, BOT_Y - 12, 1, P_KEYS, "MENU edit  \x7f\x80 move"},
-        {0, BOT_Y - 12, 1, P_KEYS, "0-9 * #  MENU save"}, {0, BOT_Y, 1, P_KEYS, "V/M delete digit"}};
+        {0, BOT_Y - 12, 1, P_KEYS, "0-9 * #  MENU save"}, {0, BOT_Y, 1, P_KEYS, "EXIT delete digit"}};
     uint8_t i, k, n, j, ed = 0;             // ed: typing the code at the cursor
     for (i = 0; i < 8; i++) code_load(i);
     list_open();

@@ -190,6 +190,7 @@ enum { K_NONE, K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9,
        K_MENU, K_UP, K_DOWN, K_EXIT, K_STAR, K_HASH,
 #ifdef BOARD_TD_H8
        K_AB, K_BL,                          // keys of their own: A/B (on the TD-H3 it is #) and BL, Bluetooth
+       K_VM,                                // VFO/MR: channels or VFO on the main screen, in the menu as EXIT
        K_UPPER, K_LOWER,                    // side keys 1 and 2 (PF1, PF2): under K_PTT, so key_event gives them a hold as well
 #endif
        K_PTT, K_SIDE1, K_SIDE2 };
@@ -239,6 +240,7 @@ extern uint8_t tx_bands;                   // TX BANDS: which services PTT works
 #define TXB_GMRS 2
 #define TXB_MURS 4
 #define TXB_FRS 8
+void name_screen(uint16_t at) __reentrant;                    // main.c: types ch.name, saved at at
 uint8_t name_read(uint16_t a, __xdata char *s) __reentrant;   // a channel name or the callsign, NUL after: its length
 uint8_t chan_load(uint8_t n);              // 1..199 from stock EEPROM layout, 1 = ok
 uint8_t chan_next(uint8_t n, int8_t dir, uint8_t inlist, uint8_t groups) __reentrant;  // inlist: scan list only; groups: bit g-1 = group g
@@ -266,7 +268,7 @@ void bcd_put(__xdata uint8_t *b, uint32_t v, uint8_t n) __reentrant;
 // block, the FM screen's presets, text and auto-preset scores (fm.c, the largest). Outside them radio.c keeps its channel bitmaps (0-49) and record
 // (50-73) here, so each mode clears maps_ok as it starts. None of them loads or saves a channel.
 #ifdef BOARD_TD_H8
-#define SCR_BUF 286                         // auto presets': 80 and a score for each of 206 channels
+#define SCR_BUF 306                         // the spectrum's: two bytes a column, the red line and a text
 #else
 #define SCR_BUF (W + 52)                    // the scope's: 180
 #endif
@@ -274,7 +276,6 @@ extern __xdata uint8_t scr_buf[SCR_BUF];
 uint32_t scope(uint32_t center, uint16_t step) __reentrant;   // spectrum scope, returns the picked frequency or 0
 void heard_put(uint32_t f, uint8_t c) __reentrant;   // main.c: f (memory channel c, 0: none) to LAST HEARD's top
 extern __xdata int8_t sc_cal;                // METER CAL, for the scope's readings
-uint32_t freq_find(void) __reentrant;                 // frequency counter, returns what it heard or 0
 
 // main.c: theme colours (fm.c draws with them too)
 extern __xdata uint16_t pal[8];

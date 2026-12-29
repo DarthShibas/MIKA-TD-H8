@@ -60,7 +60,7 @@ void voice(uint8_t n) __reentrant { (void)n; }                      // ponytail:
 // The flashlight and side keys close P1.7 and P1.6 onto one column at once: P3.4, P3.3 and P3.2.
 // PTT is P1.1, which is also USB-C's receive line.
 static const __code uint8_t map[4][5] = {
-    {K_MENU, K_1, K_4, K_7, K_EXIT}, {K_UP, K_2, K_5, K_8, K_BL},   // V/M on both VFO and EXIT
+    {K_MENU, K_1, K_4, K_7, K_VM}, {K_UP, K_2, K_5, K_8, K_BL},
     {K_DOWN, K_3, K_6, K_9, K_AB}, {K_EXIT, K_STAR, K_0, K_HASH, K_NONE},
 };
 uint8_t ptt_ok, ptt_key;                    // as keys.c has them
