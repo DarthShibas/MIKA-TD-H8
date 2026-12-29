@@ -1,7 +1,7 @@
 name: Build and test
 
-# Compiles the receive-only firmware and runs it in the emulator in tools/. It publishes nothing: the result is
-# kept with the run, for testing only.
+# Compiles the receive-only firmware and runs it in the emulator in tools/. Only when every test passes, the file and the
+# screens from the emulator go into test/ on the branch first-build. That is not a release.
 on:
   push:
     branches: [first-build, main]
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write                 # the last step puts the tested file and its screens on this branch
 
 jobs:
   firmware:
@@ -47,3 +47,17 @@ jobs:
             fw/build/td-h8-rx.bin
             shots/*.png
           retention-days: 30
+      - name: Put the tested file on the branch
+        if: github.ref == 'refs/heads/first-build'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p test/screens
+          cp fw/build/td-h8-rx.bin test/MIKA_v0.1_TD-H8-test.bin
+          cp shots/*.png test/screens/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f test
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Built and tested: MIKA 0.1 for the TD-H8, receive only"
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:first-build
