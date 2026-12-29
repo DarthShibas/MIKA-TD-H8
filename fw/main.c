@@ -1046,13 +1046,17 @@ static void keys_line(void) __reentrant
 #define L_LOCK "hold # to unlock"
 #define L_CH "* scan  # lock  V/M vfo"
 #define L_VFO "* scan  # lock  V/M ch"
+#define L_WX "V/M leave  \x7f\x80 WX1-7"
+#define L_MON "monitor: hold side 2"
 #else
 #define L_LOCK "hold * to unlock"
 #define L_CH "* scan  # A/B V/M vfo"
 #define L_VFO "* scan  # A/B  V/M ch"
+#define L_WX "hold # leave \x7f\x80 WX1-7"
+#define L_MON "hold 1  monitor off"
 #endif
     static const __code char *const __code keys_s[] = {L_LOCK, "* stop  V/M back  \x7f\x80",
-        "hold # leave \x7f\x80 WX1-7", "hold 1  monitor off", L_CH, L_VFO, "* stay  hold V/M skip"};
+        L_WX, L_MON, L_CH, L_VFO, "* stay  hold V/M skip"};
     uint8_t i = locked ? 0 : scanning ? (t_hit ? 6 : 1) : wxm ? 2 : mon ? 3 : sl_mem() ? 4 : 5;
     if (entry_n && i) lcd_text(ENDX(86), BOT_Y, "MENU ok", 1, P_KEYS);
     else lcd_text(0, BOT_Y, keys_s[i], 1, P_KEYS);
@@ -1171,7 +1175,7 @@ static void menu_value(uint8_t i) __reentrant   // into the back half of buf, VA
 #define M_ACT(i) ((i) >= M_GLINK && (i) <= M_DEL || (i) == M_PC || (uint8_t)((i) - M_DTMF) < 2)   // DTMF CODES, CALL ID
 #ifdef MENU_HIDES
 // What the TD-H8 has no part for, or not yet (docs/DEVELOPING.md). Items keep their numbers.
-static const __code uint8_t hidden_items[] = {M_ATT, M_COMP, M_NAR, M_MODE, M_TXB, M_FF, M_WXM, M_KEYL, M_WX};      // in the menu's order
+static const __code uint8_t hidden_items[] = {M_ATT, M_COMP, M_NAR, M_MODE, M_TXB, M_FF, M_KEYL, M_WX};      // in the menu's order
 static uint8_t hid_under(uint8_t i) __reentrant
 {
     uint8_t n = 0;
@@ -1876,9 +1880,6 @@ static void scan_stop(void)
 
 static void on_long(uint8_t k) __reentrant
 {
-#ifdef MENU_HIDES
-    if (k == K_7 || k == K_HASH) { chime_no(); return; }   // FREQ FIND, weather
-#endif
     switch (k) {
     case K_MENU: scan_stop(); if ((saving = chan_free())) { entry_n = 0; dirty = 1; } else chime_no(); break;   // save what it stopped on
     case K_EXIT:                            // scan list in/out; while scanning, off it for good (Kenwood's lockout)
@@ -1892,6 +1893,23 @@ static void on_long(uint8_t k) __reentrant
         } else break;
         step_freq(sdir);
         break;
+#ifdef BOARD_TD_H8                          // the layout every MIKA radio has; on_key has the ones that a short press does too
+    case K_LOWER: mon ^= 1; dirty = 1; break;                                  // monitor
+    case K_UPPER: scan_stop(); menu = M_SCOPE; menu_change(1); break;          // spectrum
+    case K_0: scan_stop(); menu = M_FM; menu_change(1); break;                 // FM broadcast
+    case K_4:                                                                  // copy: a channel into the VFO, in the VFO the tone heard
+        scan_stop();
+        if (sl_mem()) { menu = M_TOVFO; menu_change(1); }
+        else if (heard) { cfg.rxt = cfg.txt = index_of(heard); retune(); chime_ok(); }
+        break;
+#ifdef NO_TX
+    case K_7: note = "RECEIVE ONLY"; dirty = 1; chime_no(); break;             // VOX
+#else
+    case K_7: item_step(M_VOX, 1); tx_prefs(); dirty = 1; save_soon(); break;
+#endif
+    case K_8: rev ^= 1; retune(); break;                                       // reverse
+    case K_9: scan_stop(); menu = M_LH; menu_change(1); break;                 // last heard
+#else
     case K_1: mon ^= 1; dirty = 1; break;                                      // monitor
     case K_2: if (sl_mem()) chan_power(sl_chn()); else item_step(M_POW, 1); retune(); break;   // a channel's own, saved
     case K_3: scan_stop(); menu = M_SCOPE; menu_change(1); break;   // the tools: a scan would retune off their pick
@@ -1905,6 +1923,7 @@ static void on_long(uint8_t k) __reentrant
     case K_9: cfg.dw ^= 1; dirty = 1; save_soon(); break;
     case K_0: if (!sl_mem()) { cfg.narrow ^= 1; retune(); } break;
     case K_HASH: scan_stop(); wx_mode(); break;                              // weather mode in/out
+#endif
     }
 }
 
@@ -1970,8 +1989,24 @@ static void on_key(uint8_t k) __reentrant
         return;
     }
     if (lng && k == K_LOCK) { locked = 1; scanning = 0; dirty = 1; return; }
+#ifdef BOARD_TD_H8
+    if (lng) {                              // held digits that do what another key does short
+        if (entry_n) return;
+        if (k == K_1) k = K_STAR;           // scan
+        else if (k == K_2) k = K_AB;
+        else if (k == K_3) k = K_EXIT;      // channels or VFO
+        else if (k == K_5) k = K_LOWER;     // weather
+        else if (k == K_6) k = K_UPPER;     // power
+        else { on_long(k); return; }
+    } else if (k == K_HASH) k = K_EXIT;     // #, short: channels or VFO, as V/M
+    if (wxm && (k <= K_9 || k >= K_EXIT && k < K_UPPER)) {
+        wx_mode();                          // a frequency, scan, A/B: weather mode ends first; V/M only ends it
+        if (k == K_EXIT) return;
+    }
+#else
     if (lng) { if (!entry_n) on_long(k); return; }
     if (wxm && (k <= K_9 || k >= K_EXIT)) wx_mode();   // a frequency, V/M, scan, A/B: weather mode ends first
+#endif
     if (scanning && sl_mem() && (uint8_t)(k - K_0) < 9) {    // while scanning: 1-8 pick a group, 0 the scan list
         uint8_t g = k == K_0 ? 0 : 1 << (k - K_1);
         if (empty(g)) {                     // say so, keep scanning the old one
@@ -2006,7 +2041,12 @@ static void on_key(uint8_t k) __reentrant
     case K_MENU: scanning = 0; menu = mlast; open_menu(); break;   // the receiver keeps on in the menu (Icom, Yaesu)
     case K_SLOT: scanning = 0; rev = 0; cfg.act ^= 1; retune(); break;           // A/B
 #ifdef BOARD_TD_H8
-    case K_LOCK: note = "HOLD # TO LOCK"; dirty = 1; break;
+    case K_LOWER: scan_stop(); wx_mode(); break;                                // weather in or out
+#ifdef NO_TX
+    case K_UPPER: note = "RECEIVE ONLY"; dirty = 1; chime_no(); break;          // power: nothing to set, and no channel is written
+#else
+    case K_UPPER: if (sl_mem()) chan_power(sl_chn()); else item_step(M_POW, 1); retune(); break;
+#endif
     case K_BL: item_step(M_BT, 1); BT_ON = cfg.bt; dirty = 1; save_soon(); break;   // the menu's BLUETOOTH: its icon shows it
 #endif
     case K_STAR:                                                               // scan, or stop it

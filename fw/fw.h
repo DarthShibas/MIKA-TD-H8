@@ -190,6 +190,7 @@ enum { K_NONE, K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9,
        K_MENU, K_UP, K_DOWN, K_EXIT, K_STAR, K_HASH,
 #ifdef BOARD_TD_H8
        K_AB, K_BL,                          // keys of their own: A/B (on the TD-H3 it is #) and BL, Bluetooth
+       K_UPPER, K_LOWER,                    // side keys 1 and 2 (PF1, PF2): under K_PTT, so key_event gives them a hold as well
 #endif
        K_PTT, K_SIDE1, K_SIDE2 };
 #ifdef BOARD_TD_H8

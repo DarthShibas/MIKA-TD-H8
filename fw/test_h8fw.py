@@ -270,16 +270,15 @@ def test_menu():
         if menu() == first: break
         seen.append(menu())
     seen.append(first)
-    hidden = {1, 2, 3, 5, 12, 28, 30, 38, 44}   # main.c hidden_items, by the enum
+    hidden = {1, 2, 3, 5, 12, 28, 38, 44}   # main.c hidden_items, by the enum
     assert set(seen) == set(range(54)) - hidden, sorted(set(range(54)) - hidden ^ set(seen))
     shot(c, 'menu_end')
     press(c, '2'); press(c, '9')            # FREQ FIND's number: refused
     assert menu() not in hidden
     press(c, 'EXIT')
     assert menu() == 0xFF
-    for k in ('7', '#'):
-        longpress(c, k)
-    assert menu() == 0xFF and awake(c), 'a hidden tool opened from its key'
+    longpress(c, '7')                       # VOX: only says that this one receives
+    assert menu() == 0xFF and awake(c)
 
 
 def test_margins():                         # the screens fill the panel but for 10 blank columns at each side
@@ -308,7 +307,7 @@ def test_no_air_band():                     # nothing under 137 MHz is tuned: ty
     press(c, 'DOWN')
     assert tuned(c) > 13700000, tuned(c)
     assert typed('137000') == 13700000
-    longpress(c, '3')                       # the scope: its window starts at 137
+    longpress(c, 'SIDE1')                   # the scope: its window starts at 137
     c.run(25_000_000)
     press(c, '2'); c.run(15_000_000)
     press(c, 'EXIT'); c.run(3_000_000)
@@ -333,7 +332,8 @@ def test_lock_and_bluetooth():
     assert c.ee.writes and all(0x1FC0 <= w < 0x1FF0 for w in c.ee.writes)
     assert boot(bytearray(c.ee.mem)).levels()['BT_ON'], 'Bluetooth was not remembered'
     press(c, 'BL'); assert not bt()
-    press(c, '#'); shot(c, 'hash')          # short: only says how
+    press(c, 'UP'); f = tuned(c)            # short: channels, and back to the VFO
+    press(c, '#'); assert tuned(c) == 14550000 != f; press(c, '#'); assert tuned(c) == f; press(c, 'DOWN')
     assert tuned(c) == 14550000
     press(c, 'UP'); f = tuned(c); assert f > 14550000
     longpress(c, '*'); press(c, 'UP')       # * doesn't lock
@@ -456,10 +456,62 @@ def test_ptt_and_lamp():
     c.run(2_000_000)
 
 
+def test_shared_keys():                     # MIKA: the layout every radio of the family has
+    c = boot()
+    press(c, 'SIDE1'); shot(c, 'power'); press(c, 'DOWN'); press(c, 'UP')
+    assert tuned(c) == 14550000 and awake(c)
+    longpress(c, '3'); press(c, 'UP'); assert tuned(c) == 43350000, tuned(c)     # channels: 1, then 2
+    w = len(c.ee.writes); longpress(c, '6'); press(c, 'SIDE1'); c.run(12_000_000)
+    assert not [a for a in c.ee.writes[w:] if a < 0x1FC0], 'power wrote to a channel'
+    longpress(c, '4'); shot(c, 'copied'); assert tuned(c) == 43350000            # into the VFO, which steps on from there
+    press(c, 'UP'); assert 43350000 < tuned(c) < 43360000, tuned(c)
+    longpress(c, '2'); press(c, 'UP'); f = c.rf.freq()
+    assert c.run(20_000_000, until=lambda: 44600000 < c.rf.freq() < 44610000), f
+    c = boot()
+    assert not c.levels()['AMP']
+    longpress(c, 'SIDE2'); shot(c, 'monitor'); assert c.levels()['AMP'], 'side key 2 held: no monitor'
+    longpress(c, 'SIDE2'); assert not c.levels()['AMP'], 'the monitor stayed on'
+    longpress(c, '9'); shot(c, 'last_heard'); press(c, 'EXIT'); press(c, 'EXIT')
+    assert tuned(c) == 14550000
+
+
+def test_scan_key():                        # hold 1, as *
+    c = boot(); press(c, 'VFO'); longpress(c, '1')
+    assert c.run(30_000_000, until=lambda: c.rf.freq() == 43350000), c.rf.freq()
+    assert c.run(30_000_000, until=lambda: c.rf.freq() == 44610000), c.rf.freq()
+
+
+def test_weather():                         # side key 2: the strongest of the seven, UP to the next, and back
+    for go in (press, longpress):
+        c = boot()
+        c.rf.dbm = lambda f: -75 if f == 16255000 else -128
+        go(c, 'SIDE2' if go is press else '5'); c.run(6_000_000)
+        assert tuned(c) == 16255000 and c.levels()['AMP'], tuned(c)
+        shot(c, 'weather')
+        press(c, 'UP'); assert tuned(c) == 16240000, tuned(c)
+        press(c, 'VFO' if go is press else 'SIDE2'); assert tuned(c) == 14550000, tuned(c)
+
+
+def test_battery():                         # 2629: what a full pack gave on a real one, 2480 a nearly full one
+    for adc, want in ((2629, 8), (2480, 6), (2110, 0)):       # the columns lit inside the battery, of 8
+        c = boot(); c.adc = adc; c.run(12_000_000); press(c, 'UP')
+        shot(c, 'battery%d' % adc)
+        m = pixels(c); got = sum(m[x, 6] != m[12, 0] for x in range(136, 144))
+        assert got == want, (adc, got, want)
+
+
+def test_top_rows():                        # the case hides rows 0 and 1: nothing there, on home, in the menu and in FM
+    c = boot()
+    def rows(): m = pixels(c); return {y for (x, y), p in m.items() if p != m[12, 0]}
+    assert min(rows()) == 2, sorted(rows())[:4]
+    press(c, 'MENU'); c.run(3_000_000); assert min(rows()) == 2, sorted(rows())[:4]
+    press(c, 'EXIT'); longpress(c, '0'); c.run(6_000_000); assert min(rows()) == 2, sorted(rows())[:4]
+
+
 def test_scope():
     c = boot()
     c.rf.dbm = lambda f: -70 if abs(f - 14552500) < 600 else -120
-    longpress(c, '3')
+    longpress(c, 'SIDE1')
     c.run(40_000_000)
     shot(c, 'scope')
     press(c, 'EXIT')
@@ -682,7 +734,7 @@ def fm_boot():
     c = boot()
     assert not c.fm.power and c.fm.playing is None
     c.fm.rssi = lambda f: STATIONS.get(f, 6 + f % 3)
-    longpress(c, '8')
+    longpress(c, '0')
     assert c.run(30_000_000, until=lambda: c.fm.playing == 1019 and c.levels()['AMP'] and len(c.fm.writes) > 60), c.fm.playing
     return c
 
@@ -736,7 +788,7 @@ def test_tone_seek_ctcss():                 # the tone a station sends is found;
     got, s = hear(c, 1000, 20_000_000, FW_TX)
     c.run(2_000_000); shot(c, 'heard')
     assert got == 1000 and s < 8, (got, s)
-    longpress(c, '6'); c.run(2_000_000)
+    longpress(c, '4'); c.run(2_000_000)
     assert c.rf.regs[0x3A] == 0x40C3 and c.rf.regs[0x4A] == 10000 and c.levels()['AMP'], 'not copied to RX'
     c.rf.tone = lambda f: 0
     c.rf.dbm = lambda f: -128; c.run(1_600_000); c.rf.dbm = lambda f: -70 if f == 14550000 else -128
@@ -872,7 +924,7 @@ def check_tail(*cases):                     # TAIL TONE: ON 55 Hz, OFF none, REV
         at = symbol(FW_TX, '_heard')
         if tone:
             assert c.run(30_000_000, until=lambda: c.xram[at] | c.xram[at + 1]); c.run(2_000_000)
-            longpress(c, '6'); c.run(2_000_000)
+            longpress(c, '4'); c.run(2_000_000)
         c.rf.dbm = lambda f: -128; c.run(800_000)
         c.key = 'PTT'; c.run(2_000_000); assert c.rf.tx_on
         assert c.rf.regs[0x4E] == (0x2402 if tone & 0x8000 else 0x2702 if tone else 0x2102), 'not the tone asked for'

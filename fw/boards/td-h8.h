@@ -50,7 +50,9 @@ __sbit __at(0xDB) AMP_ON;    // P5.3
 #endif
 #define BATT_AIN 12                         // P4.0
 #define ADC_REF 0xE0                        // 3.0 V: P4.0 has 2.06 V at 7.9 V, over the TD-H3's 2.0 V, which read 4095 for good
-#define BATT_UV_PER_COUNT 2822UL            // 2812 read where the supply as reference gave 2546, and that one had 7970 mV at 2559
+// The port's author had 2822 on his radio. On ours that showed 15 % for a full pack and 4 % for a nearly full one: 7.42 V where a
+// full pack has about 8.35 V. ponytail: worked out from those two, not measured with a meter; BATT CAL trims the rest
+#define BATT_UV_PER_COUNT 3176UL
 #define BOARD_NAME "TD-H8"
 #define VFO_A 14652000UL                    // the US 2 m calling frequency
 #define VFO_B 44600000UL                    // and 70 cm's

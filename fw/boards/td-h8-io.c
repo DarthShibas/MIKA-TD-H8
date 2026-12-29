@@ -90,14 +90,14 @@ uint8_t key_scan(void)
         for (uint8_t i = 0; c; i++, c = c << 1 & 0x1F) if (c & 0x10) k = map[r][i];
     }
     P1TRIS &= 0x0F;
-    if (both & 0x1C) k = both & 0x10 ? K_SIDE2 : both & 8 ? K_SIDE1 : K_NONE;   // K_SIDE2: the flashlight. ponytail: side key 2 alone has no job yet
+    if (both & 0x1C) k = both & 0x10 ? K_SIDE2 : both & 8 ? K_UPPER : K_LOWER;   // K_SIDE2: the flashlight
     c = ptt_down();
-    if (!c && k != K_SIDE1) ptt_ok = 1;
+    if (!c) ptt_ok = 1;
     else if (!ptt_ok) return K_NONE;        // still held from power-on
     if (loader_armed) {                     // this radio's loader looks at the flashlight key, not PTT
         if (k == K_SIDE2) remote_loader();
         k = c = 0;                          // and no PTT may key up meanwhile
     }
-    ptt_key = !c ? K_NONE : both & 4 ? K_SK2 : k;              // with PTT only: side key 1 (slot B) hides the keys on its two rows
+    ptt_key = !c ? K_NONE : both & 4 ? K_SK2 : k;              // with PTT only
     return c ? K_PTT : k;
 }

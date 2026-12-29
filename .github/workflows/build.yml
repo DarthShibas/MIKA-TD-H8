@@ -33,11 +33,11 @@ jobs:
           echo "3395722e3f8a31ce6a14c75fc419f586a3573b939f85efee5c88cdd35820a240  /tmp/sdcc.tar.bz2" | sha256sum -c
           mkdir -p .toolchain && tar xjf /tmp/sdcc.tar.bz2 -C .toolchain
       - name: Compile (receive only)
-        run: make -C fw h8rx VER=0.1
+        run: make -C fw h8rx VER=0.2
       - name: Test in the emulator
         run: |
           mkdir -p shots
-          SHOTS=$PWD/shots make -C fw test-h8fw VER=0.1 PY=${{ steps.pypy.outputs.python-path }}
+          SHOTS=$PWD/shots make -C fw test-h8fw VER=0.2 PY=${{ steps.pypy.outputs.python-path }}
       - name: Keep the result
         if: always()
         uses: actions/upload-artifact@v5
@@ -52,12 +52,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p test/screens
-          cp fw/build/td-h8-rx.bin test/MIKA_v0.1_TD-H8-test.bin
+          rm -rf test && mkdir -p test/screens
+          cp fw/build/td-h8-rx.bin test/MIKA_v0.2_TD-H8-test.bin
           cp shots/*.png test/screens/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f test
           git diff --cached --quiet && exit 0
-          git commit -q -m "Built and tested: MIKA 0.1 for the TD-H8, receive only"
+          git commit -q -m "Built and tested: MIKA 0.2 for the TD-H8, receive only"
           git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:first-build

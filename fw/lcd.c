@@ -70,6 +70,9 @@ void lcd_sleep(uint8_t s) __reentrant { cmd(s ? 0x10 : 0x11); }
 
 void window(uint8_t x, uint8_t y, uint8_t w, uint8_t h) __reentrant
 {
+#ifdef BOARD_TD_H8                          // the case hides the panel's first two rows (seen on a real one): what is only in the top
+    if ((uint8_t)(y + h) <= 10) y += 2;     // ten, a title or the status bar and its line, sits two lower. Rows 10-11 are free on every screen
+#endif
     span(0x2A, (uint8_t)(x + X_OFS), (uint8_t)(x + X_OFS + w - 1));
     span(0x2B, y, y + h - 1);
     cmd(0x2C);
