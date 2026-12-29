@@ -4,7 +4,8 @@
   offers it as a test version (`release_firmware.py --test --cps 2.98 tdh8`) and puts the maker's firmware back. 0.1 was confirmed on a real radio: installing, screen, 162.550 heard, and
   going back to 230923. 0.2 is on the same radio. The page still says not ready
 - 0.2 confirmed on the real radio (December 29, 2026): a full battery shows 97 %, the top line is fully visible, 0 held opens FM broadcast, side key 1 held opens the spectrum.
-  Not reported yet: a station heard in FM, side key 2, the other held digits. Side key 1 short only says RECEIVE ONLY, which the owner took for a second PTT
+  A station is heard in FM. Side key 1 is the upper round key under PTT. Side key 2: weather, held the monitor. Not reported yet: the other held digits
+- **No second PTT on this radio** (the owner, December 29, 2026): side key 1 short stays power, and only says RECEIVE ONLY until it transmits
 - Keys on the case: PTT with two round side keys under it, VFO/MR, BL and A/B left of the speaker, MENU, up, down, EXIT over the digits. The screens say V/M for VFO/MR
 - **Battery scale:** 3176 uV a count, worked out from 0.1 showing 15 % for a full pack, not measured with a meter; 0.2 shows 97 % for it. The port author's 2822 was for his radio. BATT CAL in the menu trims it
 - The loader listens for about a second after switching on: KITSUNE CPS has to be waiting before that
