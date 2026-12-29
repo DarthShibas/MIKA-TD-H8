@@ -1,7 +1,9 @@
 # MIKA for the TIDRADIO TD-H8 (Gen 2): how to work here
 
 - **State (December 28, 2026):** receive-only 0.1 (`test/`, 58,802 of 63,488 bytes) passes its 29 receive tests; its screens from the emulator are in `test/screens` and look right. KITSUNE CPS 2.98
-  offers it as a test version (`release_firmware.py --test tdh8`) and puts the maker's firmware back. Installing was tried on a simulated loader only; nobody has had it on a real radio yet. The
+  offers it as a test version (`release_firmware.py --test tdh8`) and puts the maker's firmware back. On a real radio (December 28, 2026) it was
+  installed, its screen is upright with the right colors, and 162.550 was heard. Going back on a real one isn't confirmed yet. Its held digits are still the port's (8 FM, 1 monitor, 0 width) and confused the
+  owner: the shared keys below come first in the next version. The
   page still says not ready
 - The memory's power 2 is the maker's High, but this source takes it for its own MID: sort that out before it transmits
 - `.github/workflows/build.yml` builds and tests every push on GitHub. Build with normal Python: PyPy leaves `asmcheck.py`'s file unwritten
