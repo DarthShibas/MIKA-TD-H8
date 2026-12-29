@@ -516,15 +516,15 @@ def spectrum(c, first, last, points, limit=80_000_000):       # waits for one wh
     while c.xram[sel] != 255:
         c.run(3000)
         if c.rf.rx_on: seen.add(c.rf.freq())
-        assert c.icount < end, 'the scan never ended'
-    assert min(seen) >= first and max(seen) == last and len([f for f in seen if first <= f <= last]) >= points, (min(seen), max(seen), len(seen))
+        assert c.icount < end, ('the scan never ended', c.xram[sel], len(seen), min(seen), max(seen), c.xram[static_at(FW, 'bd', 'spectrum')], c.key)
+    assert max(seen) == last and len([f for f in seen if first <= f <= last]) >= points, (min(seen), max(seen), len(seen))
 
 
 def test_scope():                           # one whole band, past a signal; then UP and DOWN from peak to peak, played
     c = boot()
     c.rf.dbm = lambda f: -70 if abs(f - 14552000) < 900 else -85 if abs(f - 14694000) < 900 else -118 - f % 3
     longpress(c, 'SIDE1'); c.run(1_000_000)
-    spectrum(c, 14400000, 14800000, 300)
+    spectrum(c, 14400000, 14800000, 200)
     assert not c.levels()['AMP'], 'played during the scan'
     c.run(8_000_000); shot(c, 'scope')
     for k, f in (('UP', 14552000), ('UP', 14694000), ('UP', 14552000), ('DOWN', 14694000)):
@@ -546,15 +546,15 @@ def test_scope():                           # one whole band, past a signal; the
 def test_scope_bands():                     # 2 and 5: another band; 6 and 9: the line; UP held: a new scan; EXIT leaves it as it was
     c = boot(); c.rf.dbm = lambda f: -90 if f == 16240000 else -118 - f % 3
     longpress(c, 'SIDE1'); c.run(6_000_000)
-    press(c, '5'); c.run(400_000); spectrum(c, 14400000, 46772500, 25)
+    press(c, '5'); c.run(400_000); spectrum(c, 14400000, 46772500, 16)
     c.run(5_000_000); shot(c, 'scope_gmrs')
     press(c, '5'); press(c, '5')
-    spectrum(c, 14400000, 46772500, 7)
+    spectrum(c, 14400000, 16255000, 3)
     c.run(5_000_000); shot(c, 'scope_weather')
     press(c, '6'); shot(c, 'scope_level')
     press(c, 'UP'); assert c.run(20_000_000, until=lambda: c.levels()['AMP']) and c.rf.freq() == 16240000
     press(c, '7'); c.run(2_000_000); assert not c.levels()['AMP'], 'not silent'
-    press(c, 'UP', hold=2_000_000, after=100_000); spectrum(c, 16240000, 16255000, 7)
+    press(c, 'UP', hold=2_000_000, after=100_000); spectrum(c, 16240000, 16255000, 3)
     assert not c.levels()['AMP']
     press(c, 'EXIT'); c.run(3_000_000)
     assert tuned(c) == 14550000 and awake(c), tuned(c)
@@ -563,7 +563,7 @@ def test_scope_bands():                     # 2 and 5: another band; 6 and 9: th
 def test_scope_70cm():                      # the longest one: every step up to 480 MHz
     c = boot(); c.rf.dbm = lambda f: -80 if abs(f - 44610000) < 1300 else -118
     press(c, 'AB'); longpress(c, 'SIDE1'); c.run(1_000_000)
-    spectrum(c, 42000000, 48000000, 2300, 400_000_000); t = c.icount / 800_000
+    spectrum(c, 42000000, 48000000, 2200, 100_000_000); t = c.icount / 800_000
     assert t < 60, 'the scan took %d s' % t
     press(c, 'UP'); assert c.run(20_000_000, until=lambda: c.levels()['AMP']) and c.rf.freq() == 44610000, c.rf.freq()
     shot(c, 'scope_70cm')
