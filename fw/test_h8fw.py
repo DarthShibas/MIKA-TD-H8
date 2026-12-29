@@ -462,7 +462,7 @@ def test_shared_keys():                     # MIKA: the layout every radio of th
     for go, k in ((press, 'SIDE1'), (longpress, '6'), (longpress, '7')):       # power and VOX: RECEIVE ONLY on the bottom line
         go(c, k); c.run(1_000_000 if go is press else 100_000); assert red(), k + ': no message'
         c.run(4_000_000); assert not red(), k + ': the message stays'
-        go(c, k); shot(c, "receive_only") if go is longpress else None
+        go(c, k); shot(c, "receive_only"); c.run(4_000_000)
     press(c, 'DOWN'); press(c, 'UP')
     assert tuned(c) == 14550000 and awake(c)
     longpress(c, '3'); press(c, 'UP'); assert tuned(c) == 43350000, tuned(c)     # channels: 1, then 2
