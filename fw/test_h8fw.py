@@ -458,7 +458,12 @@ def test_ptt_and_lamp():
 
 def test_shared_keys():                     # MIKA: the layout every radio of the family has
     c = boot()
-    press(c, 'SIDE1'); shot(c, 'power'); press(c, 'DOWN'); press(c, 'UP')
+    red = lambda: any(m[x, 122] and m[x, 122] >> 11 > 20 and not m[x, 122] & 0x400 for m in [pixels(c)] for x in range(10, 60))
+    for go, k in ((press, 'SIDE1'), (longpress, '6'), (longpress, '7')):       # power and VOX: RECEIVE ONLY on the bottom line
+        go(c, k); c.run(1_000_000); assert red(), k + ': no message'
+        c.run(4_000_000); assert not red(), k + ': the message stays'
+        go(c, k); c.run(1_000_000); shot(c, 'receive_only')
+    press(c, 'DOWN'); press(c, 'UP')
     assert tuned(c) == 14550000 and awake(c)
     longpress(c, '3'); press(c, 'UP'); assert tuned(c) == 43350000, tuned(c)     # channels: 1, then 2
     w = len(c.ee.writes); longpress(c, '6'); press(c, 'SIDE1'); c.run(12_000_000)
