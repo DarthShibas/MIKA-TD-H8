@@ -1,10 +1,11 @@
 # MIKA for the TIDRADIO TD-H8 (Gen 2): how to work here
 
-- **State (December 28, 2026):** receive-only 0.1 (`test/`, 58,802 of 63,488 bytes) passes its 29 receive tests; its screens from the emulator are in `test/screens` and look right. KITSUNE CPS 2.98
-  offers it as a test version (`release_firmware.py --test tdh8`) and puts the maker's firmware back. On a real radio (December 28, 2026) it was
-  installed, its screen is upright with the right colors, and 162.550 was heard. Going back on a real one isn't confirmed yet. Its held digits are still the port's (8 FM, 1 monitor, 0 width) and confused the
-  owner: the shared keys below come first in the next version. The
-  page still says not ready
+- **State (December 29, 2026):** receive-only 0.2 (`test/`, 58,750 of 63,488 bytes) passes its 34 receive tests; its screens from the emulator are in `test/screens`. KITSUNE CPS
+  offers it as a test version (`release_firmware.py --test --cps 2.98 tdh8`) and puts the maker's firmware back. 0.1 was confirmed on a real radio: installing, screen, 162.550 heard, and
+  going back to 230923. 0.2 wasn't on a real one yet. The page still says not ready
+- New in 0.2, to be looked at on the radio: the shared keys (side key 1 = PF1 is taken for the upper one), a full battery near 100 %, the top line two rows lower (the case hides rows 0 and 1)
+- **Battery scale:** 3176 uV a count, worked out from 0.1 showing 15 % for a full pack, not measured. The port author's 2822 was for his radio. BATT CAL in the menu trims it
+- The loader listens for about a second after switching on: KITSUNE CPS has to be waiting before that
 - The memory's power 2 is the maker's High, but this source takes it for its own MID: sort that out before it transmits
 - `.github/workflows/build.yml` builds and tests every push on GitHub. Build with normal Python: PyPy leaves `asmcheck.py`'s file unwritten
 - **The TD-H8 is in KITSUNE CPS since 2.97**, on its factory firmware (`cps/radios/tdh8.js`; reading, writing and the full backup confirmed on a real one). Its full backup says whether the factory power table came along: no MIKA on a radio without that
