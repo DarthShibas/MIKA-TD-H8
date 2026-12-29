@@ -2,9 +2,11 @@
 
 - **State (December 29, 2026):** receive-only 0.2 (`test/`, 58,750 of 63,488 bytes) passes its 34 receive tests; its screens from the emulator are in `test/screens`. KITSUNE CPS
   offers it as a test version (`release_firmware.py --test --cps 2.98 tdh8`) and puts the maker's firmware back. 0.1 was confirmed on a real radio: installing, screen, 162.550 heard, and
-  going back to 230923. 0.2 wasn't on a real one yet. The page still says not ready
-- New in 0.2, to be looked at on the radio: the shared keys (side key 1 = PF1 is taken for the upper one), a full battery near 100 %, the top line two rows lower (the case hides rows 0 and 1)
-- **Battery scale:** 3176 uV a count, worked out from 0.1 showing 15 % for a full pack, not measured. The port author's 2822 was for his radio. BATT CAL in the menu trims it
+  going back to 230923. 0.2 is on the same radio. The page still says not ready
+- 0.2 confirmed on the real radio (December 29, 2026): a full battery shows 97 %, the top line is fully visible, 0 held opens FM broadcast, side key 1 held opens the spectrum.
+  Not reported yet: a station heard in FM, side key 2, the other held digits. Side key 1 short only says RECEIVE ONLY, which the owner took for a second PTT
+- Keys on the case: PTT with two round side keys under it, VFO/MR, BL and A/B left of the speaker, MENU, up, down, EXIT over the digits. The screens say V/M for VFO/MR
+- **Battery scale:** 3176 uV a count, worked out from 0.1 showing 15 % for a full pack, not measured with a meter; 0.2 shows 97 % for it. The port author's 2822 was for his radio. BATT CAL in the menu trims it
 - The loader listens for about a second after switching on: KITSUNE CPS has to be waiting before that
 - The memory's power 2 is the maker's High, but this source takes it for its own MID: sort that out before it transmits
 - `.github/workflows/build.yml` builds and tests every push on GitHub. Build with normal Python: PyPy leaves `asmcheck.py`'s file unwritten
