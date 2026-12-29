@@ -241,7 +241,7 @@ static void draw(const char *msg, uint8_t mc) __reentrant   // msg may be entry,
     lcd_text(4, 12, entry, 3, P_FG);
     draw_dial(f);
     if (cur < NPRE) say(listing ? "LIST " : "     ", cur + 1); else cat(entry, listing ? "LIST --" : "       ");
-    if (cur < 9) { entry[6] = ' '; entry[7] = 0; }
+    if (cur < 9) { entry[6] = entry[5]; entry[5] = ' '; entry[7] = 0; }
     lcd_text(W - 42, 0, entry, 1, P_ACC);
     entry[0] = 0;
     if (cur < NPRE && (!ee_read(name_at(cur), (__xdata uint8_t *)entry, 8) || (uint8_t)entry[0] >= 0x80)) entry[0] = 0;

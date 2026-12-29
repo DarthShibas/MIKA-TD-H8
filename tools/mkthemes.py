@@ -41,9 +41,9 @@ def ratio(a, b):
 rows = []
 for name, bg, fg, acc, hi, bar, tx in T:
     night, light = name.startswith('NIGHT'), lum(bg) > .5
-    t = .45
+    t = .45                                 # the night themes have one color only: there 3 : 1, or dim would be as bright as the text
     dim = mix(bg, fg, t)
-    while ratio(dim, bg) < 4.5: t += .02; dim = mix(bg, fg, t)
+    while ratio(dim, bg) < (3 if night else 4.5): t += .02; dim = mix(bg, fg, t)
     ok = fg if night else (8, 96, 32) if light else (60, 230, 90)
     if night: heat = [mix(bg, fg, x) for x in (.25, .4, .55, .7, .85, 1)]
     elif light: heat = [mix(bg, (0, 92, 140), .4), (0, 92, 140), (12, 110, 40), (150, 110, 0), (190, 76, 10), (196, 30, 24)]

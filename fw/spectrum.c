@@ -135,7 +135,7 @@ static void readout(void)
     lcd_text(0, 84, txt, 2, held ? P_OK : P_FG);
     txt[0] = '-';
     cat(num(txt + 1, 160 - now_u), "dBm ");
-    lcd_text(100, 88, txt, 1, P_DIM);
+    lcd_text(98, 88, txt, 1, P_DIM);
 }
 
 static void pick(uint8_t c) __reentrant     // peak c is played, or waited for
@@ -180,7 +180,7 @@ static void keys(void)
     else if (k == K_6 || k == K_9) {
         if (k == K_6) margin = margin > 37 ? 40 : margin + 3; else margin = margin < 3 ? 0 : margin - 3;
         if (done) { red_line(); columns(); }
-        status("LEVEL  dB", margin, 5);
+        status("LINE   dB", margin, 5);
         t_lvl = now() | 1;
     }
 }
