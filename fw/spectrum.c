@@ -36,8 +36,9 @@ static const __code band_t bands[] = {      // the receiver starts at 137 MHz
 #error "SCR_BUF is too small for the spectrum"
 #endif
 
+__xdata uint8_t scr_buf[SCR_BUF];
 __xdata int8_t sc_cal;                      // METER CAL (main.c sets it)
-static __xdata uint8_t bd, bars, sel, low, margin, now_u;
+static __xdata uint8_t known, bd, bars, sel, low, margin, now_u;
 static __xdata uint8_t hold, wish, stat;    // UP/DOWN's repeats; the one pressed during the scan; what the status says
 static __xdata uint16_t t_lvl;              // the red line's height is shown since then
 static __xdata uint32_t freq, first;
@@ -327,7 +328,7 @@ uint32_t scope(uint32_t f, uint16_t st) __reentrant     // from f's band, or the
     maps_ok = 0;                            // the screen buffer holds radio.c's bitmaps too (fw.h)
     quit = take = 0;
     hold = 9;                               // a key still down does nothing
-    if (bd >= NBANDS || margin > 40) { bd = 0; margin = 10; }     // RAM at power-on is anything
+    if (known != 0xA5) { known = 0xA5; bd = 0; margin = 10; }     // RAM at power-on is anything
     for (i = 0; i < NBANDS; i++) {
         first = bands[i].start; points = bands[i].points; step = bands[i].step;
         if (f >= first && f <= at(points - 1)) bd = i;      // GMRS comes after 70 cm, so it has its own channels
