@@ -1,7 +1,9 @@
 # MIKA for the TIDRADIO TD-H8 (Gen 2): how to work here
 
-- **State (December 28, 2026):** receive-only 0.1 on the branch `first-build` compiles (58,802 of 63,488 bytes) and passes its 29 receive tests in
-  the emulator; the 24 transmit tests skip themselves. Nobody has looked at its screens yet and it was never on a radio, so the page still says not ready
+- **State (December 28, 2026):** receive-only 0.1 (`test/`, 58,802 of 63,488 bytes) passes its 29 receive tests; its screens from the emulator are in `test/screens` and look right. KITSUNE CPS 2.98
+  offers it as a test version (`release_firmware.py --test tdh8`) and puts the maker's firmware back. Installing was tried on a simulated loader only; nobody has had it on a real radio yet. The
+  page still says not ready
+- The memory's power 2 is the maker's High, but this source takes it for its own MID: sort that out before it transmits
 - `.github/workflows/build.yml` builds and tests every push on GitHub. Build with normal Python: PyPy leaves `asmcheck.py`'s file unwritten
 - **The TD-H8 is in KITSUNE CPS since 2.97**, on its factory firmware (`cps/radios/tdh8.js`; reading, writing and the full backup confirmed on a real one). Its full backup says whether the factory power table came along: no MIKA on a radio without that
 - **First version is receive only** (`make -C fw h8rx VER=0.1`). `radio.c` stops a transmit build: its band table is still European
