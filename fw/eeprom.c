@@ -144,7 +144,7 @@ uint8_t ee_cal_own(const __xdata uint8_t *b) __reentrant
 {
     uint8_t ok;
     if (b[48] != 0x85) return 0;
-    for (ok = 0; ok < 14; ok++) if (b[ok] < 10 || b[ok + 16] > 199 || b[ok] >= b[ok + 16]) return 0;
+    for (ok = 0; ok < 13; ok++) if (b[ok] < 10 || b[ok + 16] > 199 || b[ok] >= b[ok + 16]) return 0;   // MIKA: not the 14th, 1.25 m: a real radio's is blank (FF)
     cal_open = 1;
     ok = ee_write(0x1F50, b, 48) && ee_write(0x1FF0, b + 48, 2);
     cal_open = 0;

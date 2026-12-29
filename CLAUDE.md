@@ -3,7 +3,7 @@
 - **State (December 28, 2026):** receive-only 0.1 on the branch `first-build` compiles (58,802 of 63,488 bytes) and passes its 29 receive tests in
   the emulator; the 24 transmit tests skip themselves. Nobody has looked at its screens yet and it was never on a radio, so the page still says not ready
 - `.github/workflows/build.yml` builds and tests every push on GitHub. Build with normal Python: PyPy leaves `asmcheck.py`'s file unwritten
-- **The TD-H8 is in KITSUNE CPS since 2.97**, on its factory firmware (`cps/radios/tdh8.js`, simulated only so far). Its full backup says whether the factory power table came along: no MIKA on a radio without that
+- **The TD-H8 is in KITSUNE CPS since 2.97**, on its factory firmware (`cps/radios/tdh8.js`; reading, writing and the full backup confirmed on a real one). Its full backup says whether the factory power table came along: no MIKA on a radio without that
 - **First version is receive only** (`make -C fw h8rx VER=0.1`). `radio.c` stops a transmit build: its band table is still European
 - Needs SDCC 4.5.0. The transmit tests in `fw/test_h8fw.py` still expect the European bands: change them with the transmit table
 - Begin with the page of a finished radio, for example MIKA-RT-890. Copy `tools/check_page.py` and `tools/page.json` from there, add a `CHANGELOG.md`
@@ -18,6 +18,8 @@ What this radio has (board TID-H8RDAPCB1GZ1, factory firmware 230923):
   computer. The page has to say so
 - **The factory power table is in the memory at 0x1F50-0x1F7F and 0x1FF0, different on each radio.** A full backup of each radio comes before its
   first MIKA. Never write one radio's table to another
+- Seen in the full backup of a real one (December 28, 2026): the table and its mark are there, read through the factory firmware. 13 of the 14 pairs are usable; the last, 1.25 m, has no
+  high value (FF), so the restore must accept that. The third row isn't blank as on the port author's radio, but nearly the same as the second
 - Powers measured by the port's author on one radio, 2 m / 70 cm: high 6.3 / 8-9 W, medium 3.2 / 3.6 W, low 1.8 / 0.1 W. Low must become 1 W, ULP must go
 
 Still to do before it transmits: US bands, GMRS and MURS, the three powers, 40 FM stations, zones, the shared keys, themes and settings.

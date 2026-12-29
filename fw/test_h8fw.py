@@ -516,9 +516,10 @@ def test_cal_own():                         # tdh3 calibration restore: a whole 
         return bytes(c.uart_out)
     def but(a, v): t = bytearray(good); t[a] = v; return bytes(t)
     was = bytes(c.ee.mem)
-    for name, a in {'a bad sum': (good, 1), 'cut short': (good, 0, 40), 'no marker': (but(48, 0xFF),), 'LOW blank': (but(13, 0xFF),),
-                    'LOW too low': (but(0, 9),), 'HIGH too high': (but(29, 200),), 'LOW as high as HIGH': (but(8, 115),)}.items():
+    for name, a in {'a bad sum': (good, 1), 'cut short': (good, 0, 40), 'no marker': (but(48, 0xFF),), 'LOW blank': (but(12, 0xFF),),
+                    'LOW too low': (but(0, 9),), 'HIGH too high': (but(28, 200),), 'LOW as high as HIGH': (but(8, 115),)}.items():
         assert send(*a) == b'' and bytes(c.ee.mem) == was, name
+    good = but(29, 0xFF)                     # as a real TD-H8 has it: no HIGH for 1.25 m
     assert send(good) == b'\x06'
     want = bytearray(was); want[0x1F50:0x1F80] = good[:48]; want[0x1FF0:0x1FF2] = good[48:]
     assert bytes(c.ee.mem) == bytes(want), 'not exactly the table and its marker'
