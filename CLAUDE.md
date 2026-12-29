@@ -16,6 +16,10 @@ What this radio has (board TID-H8RDAPCB1GZ1, factory firmware 230923):
 - **Never install the factory's 25xxxx versions or a "4829"/Gen 3 build:** they are for another board
 - **Update mode here is the flashlight key held while switching on, not PTT.** The loader is the maker's, and PTT shares its line with the
   computer. The page has to say so
+- **The way back:** the maker's `H8_230923.BIN`, 61,521 bytes, SHA-256 f0c51cfa9eba14e47d01527243ed147030c634db46c2cd224ba219583981e534. The maker's page doesn't have it any more; the owner has a copy.
+  Checked on December 28, 2026: at least 99.9 % the same as seven modified versions made from it. It never goes into the repository. One file for all three modes, open, GMRS and HAM.
+  By the maker's guide, its updater is started first and then the radio is switched on, with no key named; an update that broke off is simply done again
+- The same package has `TD-H8_TXPOWER_TUNE`, which writes the maker's standard power values. Never use it: it could replace the radio's own table
 - **The factory power table is in the memory at 0x1F50-0x1F7F and 0x1FF0, different on each radio.** A full backup of each radio comes before its
   first MIKA. Never write one radio's table to another
 - Seen in the full backup of a real one (December 28, 2026): the table and its mark are there, read through the factory firmware. 13 of the 14 pairs are usable; the last, 1.25 m, has no
