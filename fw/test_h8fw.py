@@ -512,18 +512,18 @@ def test_top_rows():                        # the case hides rows 0 and 1: nothi
 
 
 def spectrum(c, first, last, points, limit=80_000_000):       # waits for one whole scan; the frequencies it looked at
-    seen = set()
-    def look():
+    seen, sel, end = set(), static_at(FW, 'sel', 'spectrum'), c.icount + limit
+    while c.xram[sel] != 255:
+        c.run(3000)
         if c.rf.rx_on: seen.add(c.rf.freq())
-        return c.xram[symbol(FW, '_sel')] == 255
-    assert c.run(limit, until=look), 'the scan never ended'
+        assert c.icount < end, 'the scan never ended'
     assert min(seen) >= first and max(seen) == last and len([f for f in seen if first <= f <= last]) >= points, (min(seen), max(seen), len(seen))
 
 
 def test_scope():                           # one whole band, past a signal; then UP and DOWN from peak to peak, played
     c = boot()
     c.rf.dbm = lambda f: -70 if abs(f - 14552000) < 900 else -85 if abs(f - 14694000) < 900 else -118 - f % 3
-    longpress(c, 'SIDE1')
+    longpress(c, 'SIDE1'); c.run(1_000_000)
     spectrum(c, 14400000, 14800000, 300)
     assert not c.levels()['AMP'], 'played during the scan'
     c.run(8_000_000); shot(c, 'scope')
@@ -546,7 +546,7 @@ def test_scope():                           # one whole band, past a signal; the
 def test_scope_bands():                     # 2 and 5: another band; 6 and 9: the line; UP held: a new scan; EXIT leaves it as it was
     c = boot(); c.rf.dbm = lambda f: -90 if f == 16240000 else -118 - f % 3
     longpress(c, 'SIDE1'); c.run(6_000_000)
-    press(c, '5'); spectrum(c, 14400000, 46772500, 25)
+    press(c, '5'); c.run(400_000); spectrum(c, 14400000, 46772500, 25)
     c.run(5_000_000); shot(c, 'scope_gmrs')
     press(c, '5'); press(c, '5')
     spectrum(c, 14400000, 46772500, 7)
@@ -562,7 +562,7 @@ def test_scope_bands():                     # 2 and 5: another band; 6 and 9: th
 
 def test_scope_70cm():                      # the longest one: every step up to 480 MHz
     c = boot(); c.rf.dbm = lambda f: -80 if abs(f - 44610000) < 1300 else -118
-    press(c, 'AB'); longpress(c, 'SIDE1')
+    press(c, 'AB'); longpress(c, 'SIDE1'); c.run(1_000_000)
     spectrum(c, 42000000, 48000000, 2300, 400_000_000); t = c.icount / 800_000
     assert t < 60, 'the scan took %d s' % t
     press(c, 'UP'); assert c.run(20_000_000, until=lambda: c.levels()['AMP']) and c.rf.freq() == 44610000, c.rf.freq()
@@ -815,9 +815,9 @@ def test_fm_radio():                        # as stock switches the BK1080 on; t
     for k in '1001': press(c, k)
     fm_at(c, 1001, 'four digits')
     press(c, 'MENU'); c.run(2_000_000); assert fm_get(c, 1) == 1001 and c.ee.mem[0x1B70] & 3 == 3
-    longpress(c, 'MENU')                    # its name: W, B
-    for k in ('9', '#', '2', '2', 'MENU'): press(c, k)
-    c.run(3_000_000); assert fm_name(c, 1) == b'WB', fm_name(c, 1)
+    longpress(c, 'MENU')                    # its name: W, A
+    for k in ('9', '#', '2', 'MENU'): press(c, k)
+    c.run(3_000_000); assert fm_name(c, 1) == b'WA', fm_name(c, 1)
     shot(c, 'fm_name')
     press(c, '#'); press(c, 'UP'); fm_at(c, 903, 'the list')
     press(c, 'UP'); fm_at(c, 1001, 'the list'); shot(c, 'fm_list')

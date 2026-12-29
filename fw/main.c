@@ -1871,7 +1871,10 @@ static void on_long(uint8_t k) __reentrant
     case K_7: item_step(M_VOX, 1); tx_prefs(); dirty = 1; save_soon(); break;
 #endif
     case K_8: rev ^= 1; retune(); break;                                       // reverse
-    case K_9: scan_stop(); menu = M_LH; menu_change(1); break;                 // last heard
+    case K_9:                                                                  // last heard; from here EXIT goes back to the main screen
+        scan_stop(); menu = M_LH; menu_change(1);
+        if (menu != 0xFF) { menu = 0xFF; lcd_clear(); retune(); }
+        break;
 #else
     case K_1: mon ^= 1; dirty = 1; break;                                      // monitor
     case K_2: if (sl_mem()) chan_power(sl_chn()); else item_step(M_POW, 1); retune(); break;   // a channel's own, saved
